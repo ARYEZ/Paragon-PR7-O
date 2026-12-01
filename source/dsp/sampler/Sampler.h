@@ -74,6 +74,9 @@ namespace sampler
             float releaseScale = 1.0f;  // RELEASE: x the regions' release times
             int polyphony = 128;        // notes
             int channel = 0;            // MIDI channel listened to (0: any)
+            // 0.16.0: ARTICULATIONS switched by the keys (0), a controller (1: `switchCC`'s value, 0-127 split evenly
+            // between them) or the MIDI channel (2: a note on channel n plays the n-th). The keys always switch too.
+            int switchBy = 0, switchCC = 20;
             Dynamics dynamics = Dynamics::velocity;
             bool autoSustain = true;
             bool legato = false;        // 0.7.0
@@ -175,6 +178,13 @@ namespace sampler
             double lfoPhase = 0.0, lfoStep = 0.0;
             int lfoAge = 0;
             float lfoGain = 1.0f;
+            // 0.17.0: its EQUALISER (up to three peaking biquads, both sides; `numEq` in use) and VIBRATO (the pitch LFO:
+            // the speed times vibRatio, ramped across each piece like the level LFO).
+            struct EqBand { float b0 = 1.0f, b1 = 0.0f, b2 = 0.0f, a1 = 0.0f, a2 = 0.0f; std::array<float, 2> z1 {}, z2 {}; };
+            std::array<EqBand, 3> eq {};
+            int numEq = 0;
+            double vibPhase = 0.0, vibStep = 0.0, vibRatio = 1.0;
+            int vibAge = 0;
             // 0.10.0: the key whose note-off ends it (a doubled octave: the key played), and whether it's a doubling.
             int owner = 0;
             bool isDouble = false;
@@ -241,6 +251,9 @@ namespace sampler
         bool phraseGoingOn = false;    // 0.9.0: another key was down as this note began
         bool pedal = false;
         int keyswitch = -1;
+        // 0.16.0: the articulation (its keyswitch key) a note on `channel` plays: by channel (switchBy 2: the n-th on
+        // channel n, while there are that many), else the one chosen.
+        int switchFor (const Program&, int channel, const Settings&) const noexcept;
         // 0.7.0: the keys as they're down (velocity, channel, when: the sample clock), and which key each was joined
         // from (-1: none).
         juce::int64 clock = 0, now = 0;

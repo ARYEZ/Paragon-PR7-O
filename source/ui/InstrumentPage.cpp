@@ -232,7 +232,7 @@ juce::String articulationName (const sampler::Program::Articulation& a)
 }
 
 //==============================================================================
-InstrumentPage::InstrumentPage (ParagonX1AudioProcessor& p) : processor (p), map (p), picture (p), stageView (p)
+InstrumentPage::InstrumentPage (ParagonX1AudioProcessor& p) : processor (p), face (p), map (p), stageView (p)
 {
     auto& state = processor.getParameters();
     rack.loadKey.setTooltip ("LOAD: an SFZ instrument (or one audio file, played across the keyboard from C3/C4). You can also drop one on this page.");
@@ -252,7 +252,13 @@ InstrumentPage::InstrumentPage (ParagonX1AudioProcessor& p) : processor (p), map
     info.setColour (juce::TextEditor::outlineColourId, juce::Colours::transparentBlack);
     info.setColour (juce::TextEditor::focusedOutlineColourId, juce::Colours::transparentBlack);
     info.setColour (juce::TextEditor::textColourId, ParagonColours::text);
-    for (auto* c : std::initializer_list<juce::Component*> { &rack, &info, &map, &picture })
+    // 0.19.0: THE FRONT PANEL first (the views go in its panel), the rack behind SHOW RACK.
+    addAndMakeVisible (face);
+    addChildComponent (rack);
+    face.onPrevious = [this] { processor.stepRig (-1); };
+    face.onNext = [this] { processor.stepRig (1); };
+    face.onScreenClicked = [this] { if (onShowPresets) onShowPresets(); };
+    for (auto* c : std::initializer_list<juce::Component*> { &backdrop, &info, &map, &art })
         addAndMakeVisible (c);
     addChildComponent (stageView);
     addChildComponent (browser);
@@ -277,7 +283,7 @@ InstrumentPage::InstrumentPage (ParagonX1AudioProcessor& p) : processor (p), map
         b->setColour (juce::TextButton::textColourOnId, ParagonColours::accent);
         addChildComponent (*b);
     }
-    showPicture.setTooltip ("The instrument itself, its notes lit as they play");
+    showPicture.setTooltip ("The artwork of the instrument's group (a section: the group most of its parts are in)");
     showRegions.setTooltip ("Its regions: where each recording plays (keys across, velocity up)");
     showStage.setTooltip ("The stage: where each part sits, heard from there through the mics in front (switch STAGE on, on the rack's STAGE page). Drag a part to move it");
     showPicture.onClick = [this] { chooseRegions (false); };
@@ -324,6 +330,14 @@ InstrumentPage::InstrumentPage (ParagonX1AudioProcessor& p) : processor (p), map
                                                              "crossfades between them, soft to loud, as you hold it; shorts still go by velocity");
     doubleMenu = menu (ParamIDs::ensDouble, "DOUBLE", "Every note also an octave up, an octave down, or both, as orchestrators double a line; in a section, played by whichever part has that key");
     roomMenu = menu (ParamIDs::stageRoom, "ROOM", "The room the stage is in: a studio (small, quick), a scoring stage, a concert hall, a cathedral (big, long)");
+    switchByMenu = menu (ParamIDs::artSwitchBy, "SWITCH BY", "How the articulations are switched. KEYSWITCHES: the instrument's switch keys "
+                                                             "(always on). CONTROLLER: a controller's value picks one (0-127 split evenly, in order: "
+                                                             "the values under each name). MIDI CHANNEL: a note on channel 1 plays the first, "
+                                                             "channel 2 the second... (several at once; every channel heard)");
+    switchCCKnob = std::make_unique<ParamControl> (state, ParamIDs::artSwitchCC, "CC", "The controller (CC number) that switches the articulations");
+    switchCCKnob->setCompact (true);
+    switchCCKnob->setRack (true);
+    rack.addAndMakeVisible (*switchCCKnob);
     insertMenu = menu (ParamIDs::instInsert, "INSERT BUS", "Play it through an insert bus's DRIVE, GLITCH, MOD and LO-FI (FX page, INSERTS). "
                                                            "On a bus, the bus's own sends are used instead of these");
     Finish::paintAs (std::nullopt);
@@ -401,6 +415,8 @@ void InstrumentPage::showRackPage()
         c->setVisible (ensemble);
     doubleMenu->setVisible (ensemble);
     const auto switches = page == InstrumentRack::Page::articulations;   // 0.14.0
+    switchByMenu->setVisible (switches);   // 0.16.0
+    updateSwitchHints();
     for (auto& b : articulationButtons)
         b->setVisible (switches);
     for (size_t i = 0; i < splitRows.size(); ++i)
@@ -429,21 +445,48 @@ void InstrumentPage::chooseStage()
 void InstrumentPage::showView()
 {
     // INSTRUMENT (when there's a picture), STAGE (0.8.0: when something's loaded), REGIONS.
-    const auto hasPicture = picture.getMode() != OrchestraView::Mode::none;
+    // 0.19.0: the group's artwork always (nothing loaded: the empty glass).
+    const auto hasPicture = true;
     const auto hasStage = shown != nullptr || shownFile.isNotEmpty();
     const auto onStage = hasStage && stageChosen;
     const auto showing = hasPicture && ! regionsChosen && ! onStage;
-    picture.setVisible (showing);
+    art.setVisible (showing);
+    backdrop.setVisible (! showing);
     stageView.setVisible (onStage);
     map.setVisible (! showing && ! onStage);
     info.setVisible (map.isVisible());   // 0.14.0: what the instrument holds, beside its regions
-    showPicture.setVisible (hasPicture);
+    showPicture.setVisible (hasPicture && hasStage);
     showStage.setVisible (hasStage);
-    showRegions.setVisible (hasPicture || hasStage);
+    showRegions.setVisible (hasStage);
     showPicture.setToggleState (showing, juce::dontSendNotification);
     showStage.setToggleState (onStage, juce::dontSendNotification);
     showRegions.setToggleState (! showing && ! onStage, juce::dontSendNotification);
-    repaint (mapArea);
+    repaint (panelArea());
+}
+
+juce::Rectangle<int> InstrumentPage::panelArea() const
+{
+    if (rackShown)
+        return mapArea;
+    if (const auto panel = face.getPanelArea(); ! panel.isEmpty())
+        return panel + face.getPosition();
+    return mapArea;
+}
+
+void InstrumentPage::setRackShown (bool shown)
+{
+    if (rackShown == shown)
+        return;
+    rackShown = shown;
+    face.setVisible (! shown);
+    rack.setVisible (shown);
+    resized();
+    repaint();
+}
+
+void InstrumentPage::Backdrop::paint (juce::Graphics& g)
+{
+    DockStyle::drawPanel (g, getLocalBounds().toFloat());
 }
 
 void InstrumentPage::updateScreen()
@@ -485,6 +528,29 @@ void InstrumentPage::updateScreen()
                  : shown == nullptr && shownFile.isNotEmpty() && ! shownLoading ? processor.getLoadProblem()
                  : shownFile;
     rack.setScreen (screen);
+
+    // 0.19.0: the front panel's screen: the preset's slot and the instrument's group, its name, its notes.
+    InstrumentFace::Screen faceScreen;
+    const auto current = processor.getCurrentRig();
+    const auto& library = processor.getRigLibrary();
+    const auto* entry = current.isUserRig() ? library.find (current.file)
+                      : current.factoryName.isNotEmpty() ? library.findFactory (current.factoryName) : nullptr;
+    if (entry != nullptr)
+    {
+        faceScreen.slot = entry->rig.getSlotName();
+        faceScreen.notes = entry->rig.notes;
+    }
+    faceScreen.name = current.name.toUpperCase();
+    faceScreen.modified = processor.isRigModified();
+    const auto group = orchestra::groupOf (shownFile);
+    if (shownLoading)
+        faceScreen.group = "LOADING " + juce::String (juce::roundToInt (processor.getLoadProgress() * 100.0)) + "%";
+    else if (group.has_value())
+        faceScreen.group = orchestra::groupName (*group);
+    else
+        faceScreen.group = "NO INSTRUMENT";
+    face.setScreen (faceScreen);
+    art.setGroup (group);
 }
 
 InstrumentPage::~InstrumentPage()
@@ -494,7 +560,7 @@ InstrumentPage::~InstrumentPage()
 
 bool InstrumentPage::isInstrumentFile (const juce::File& f)
 {
-    return f.hasFileExtension ("sfz;wav;aif;aiff;flac;ogg");
+    return f.hasFileExtension ("sfz;dspreset;wav;aif;aiff;flac;ogg");   // (0.18.0: Decent Sampler presets)
 }
 
 bool InstrumentPage::isInterestedInFileDrag (const juce::StringArray& files)
@@ -502,7 +568,7 @@ bool InstrumentPage::isInterestedInFileDrag (const juce::StringArray& files)
     if (files.size() == 1)
         return isInstrumentFile (juce::File (files[0]));
     for (const auto& f : files)   // 0.4.0: several SFZ: a section
-        if (! juce::File (f).hasFileExtension ("sfz"))
+        if (! juce::File (f).hasFileExtension ("sfz;dspreset"))
             return false;
     return files.size() > 1;
 }
@@ -519,7 +585,7 @@ void InstrumentPage::chooseSection()
 {
     const auto start = sampler::section::folderOf (processor.getInstrumentFile());
     chooser = std::make_unique<juce::FileChooser> ("A section: choose its SFZ files (basses, cellos, violas, violins...)",
-                                                   start.isDirectory() ? start : juce::File(), "*.sfz");
+                                                   start.isDirectory() ? start : juce::File(), "*.sfz;*.dspreset");
     chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles
                               | juce::FileBrowserComponent::canSelectMultipleItems,
                           [this] (const juce::FileChooser& c)
@@ -643,9 +709,9 @@ void InstrumentPage::showLibrary (bool show)
 void InstrumentPage::chooseFile()
 {
     const auto folder = sampler::section::folderOf (processor.getInstrumentFile());
-    chooser = std::make_unique<juce::FileChooser> ("Load an instrument (SFZ, or one audio file)",
+    chooser = std::make_unique<juce::FileChooser> ("Load an instrument (SFZ, Decent Sampler, or one audio file)",
                                                    folder.isDirectory() ? folder : juce::File(),
-                                                   "*.sfz;*.wav;*.aif;*.aiff;*.flac;*.ogg");
+                                                   "*.sfz;*.dspreset;*.wav;*.aif;*.aiff;*.flac;*.ogg");
     chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
                           [this] (const juce::FileChooser& c)
                           {
@@ -659,6 +725,7 @@ void InstrumentPage::timerCallback()
     if (editedSection.has_value() && juce::Time::getMillisecondCounterHiRes() - editedAt > 300.0)
         applyPendingSplits();
     updateScreen();
+    updateSwitchHints();   // 0.16.0
     if (processor.isLoadingInstrument() != shownLoading)
         refresh();
     if (notenames::middleCOctave.load() != shownOctave)
@@ -674,6 +741,27 @@ void InstrumentPage::timerCallback()
             articulationButtons[(size_t) i]->setToggleState (i == lit, juce::dontSendNotification);
         updateInfo();
     }
+}
+
+void InstrumentPage::updateSwitchHints()
+{
+    // Under each articulation's name: its key (KEYSWITCHES), its controller's value (CONTROLLER: the first of its
+    // share of 0-127), its channel (MIDI CHANNEL: past 16, none).
+    const auto by = juce::roundToInt (processor.getParameters().getRawParameterValue (ParamIDs::artSwitchBy)->load());
+    const auto cc = juce::roundToInt (processor.getParameters().getRawParameterValue (ParamIDs::artSwitchCC)->load());
+    const auto onPage = rack.getPage() == InstrumentRack::Page::articulations;
+    switchCCKnob->setVisible (onPage && by == 1);
+    rack.showSwitchCC (by == 1);
+    juce::StringArray hints;
+    if (shown != nullptr)
+    {
+        const auto count = (int) shown->articulations.size();
+        for (int i = 0; i < count; ++i)
+            hints.add (by == 1 ? "CC " + juce::String (cc) + " = " + juce::String ((i * 128 + count - 1) / count)
+                     : by == 2 ? (i < 16 ? "CHANNEL " + juce::String (i + 1) : juce::String ("NO CHANNEL"))
+                     : "KEY " + notenames::name (shown->articulations[(size_t) i].lo));
+    }
+    rack.setArticulationHints (hints);
 }
 
 void InstrumentPage::rebuildArticulations()
@@ -713,7 +801,6 @@ void InstrumentPage::refresh()
     map.setProgram (shown);
     rebuildArticulations();
     rack.clearKey.setEnabled (shownFile.isNotEmpty() || shown != nullptr);
-    picture.refresh();
     stageView.refresh();
     showView();
     updateScreen();
@@ -799,33 +886,29 @@ void InstrumentPage::paint (juce::Graphics& g)
 {
     // 0.14.0: one panel the page's width (the owner: "with [the keyswitch box] gone from the main screen we can stretch
     // out the tron display of our stage and use all the space").
-    DockStyle::drawPanel (g, mapArea.toFloat());
+    juce::ignoreUnused (g);   // (0.19.0: the panel is the backdrop, behind STAGE / REGIONS; the artwork has its own glass)
 }
 
 void InstrumentPage::paintOverChildren (juce::Graphics& g)
 {
     if (browser.isVisible())   // (0.11.0: the library browser covers the panels)
         return;
-    // The picture panel's title, over the picture.
-    juce::String title = "ITS REGIONS: KEYS ACROSS, VELOCITY UP";
-    if (stageView.isVisible())
-        title = "THE STAGE: DRAG A PART TO ITS SEAT";
-    else if (picture.isVisible())
-        title = picture.getMode() == OrchestraView::Mode::section ? "THE SECTION: EACH PART LIT AS IT PLAYS"
-              : picture.getKind() == orchestra::Kind::trombone ? juce::String ("THE TROMBONE: EACH NOTE'S SLIDE POSITION LIT")
-              : orchestra::isBrass (picture.getKind()) ? "THE " + orchestra::nameOf (picture.getKind()).toUpperCase() + ": EACH NOTE'S VALVES LIT"
-              : orchestra::isWoodwind (picture.getKind()) ? "THE " + orchestra::displayNameOf (picture.getKind()).toUpperCase() + ": EACH NOTE'S FINGERING LIT"
-              : "THE " + orchestra::nameOf (picture.getKind()).toUpperCase() + ": EACH NOTE LIT WHERE IT'S PLAYED";
-    DockStyle::drawTitle (g, mapArea.reduced (16, 0).withHeight (32), title);
+    // The panel's title over STAGE / REGIONS (0.19.0: the artwork has none: its lettering says it).
+    if (art.isVisible())
+        return;
+    const juce::String title = stageView.isVisible() ? "THE STAGE: DRAG A PART TO ITS SEAT" : "ITS REGIONS: KEYS ACROSS, VELOCITY UP";
+    DockStyle::drawTitle (g, panelArea().reduced (16, 0).withHeight (32), title);
 }
 
 void InstrumentPage::resized()
 {
     auto area = getLocalBounds();
+    face.setBounds (area);   // 0.19.0: the front panel over the page, its panel holding the views
     rack.setBounds (area.removeFromTop (InstrumentRack::preferredHeight));
     area.removeFromTop (4);
-    browser.setBounds (area);   // (0.11.0: over the panels below the rack)
     mapArea = area;
+    const auto panel = panelArea();
+    browser.setBounds (panel);   // (0.11.0: over the panels below the rack; 0.19.0: or the front panel's)
 
     // 0.14.0: the articulations' keys and the splits' screens on the rack's ARTICULATIONS page.
     for (size_t i = 0; i < articulationButtons.size(); ++i)
@@ -840,12 +923,13 @@ void InstrumentPage::resized()
     }
 
     // REGIONS: what the instrument holds in a column at the left, its regions beside it.
-    auto regions = mapArea.withTrimmedTop (30).reduced (6, 4);
+    backdrop.setBounds (panel);
+    auto regions = panel.withTrimmedTop (30).reduced (6, 4);
     info.setBounds (regions.removeFromLeft (juce::jmin (420, regions.getWidth() / 3)).reduced (8, 4));
     map.setBounds (regions);
-    picture.setBounds (mapArea.reduced (2));
-    stageView.setBounds (mapArea.reduced (2));
-    auto switches = mapArea.reduced (14, 0).withHeight (32).withSizeKeepingCentre (mapArea.getWidth() - 28, 22);
+    art.setBounds (rackShown ? panel.reduced (2) : panel);
+    stageView.setBounds (panel.reduced (2));
+    auto switches = panel.reduced (14, 0).withHeight (32).withSizeKeepingCentre (panel.getWidth() - 28, 22).translated (0, 6);
     showRegions.setBounds (switches.removeFromRight (90));
     switches.removeFromRight (4);
     showStage.setBounds (switches.removeFromRight (78));   // (0.8.0)
@@ -867,6 +951,8 @@ void InstrumentPage::resized()
     for (int i = 0; i < (int) ensembleControls.size(); ++i)
         ensembleControls[(size_t) i]->setBounds (rack.routingKnobCell (i));
     doubleMenu->setBounds (rack.menuCell (0).reduced (4, 2));
+    switchByMenu->setBounds (rack.menuCell (0).reduced (4, 2));
+    switchCCKnob->setBounds (rack.sideKnobCell());
     stageOnKey.setBounds (rack.pageKeyCell (0));
     resetSeatsKey.setBounds (rack.pageKeyCell (1));
 }

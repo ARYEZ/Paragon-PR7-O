@@ -10,6 +10,7 @@
 #include "dsp/sampler/Sampler.h"
 #include "dsp/sampler/Section.h"
 #include "dsp/sampler/Sfz.h"
+#include "library/Library.h"
 
 #include <functional>
 #include <map>
@@ -141,7 +142,7 @@ TEST_CASE ("SFZ: what isn't read yet is listed; missing files, release samples a
     Folder f;
     f.wav ("a.wav", 220.0);
     const auto program = sampler::sfz::load (f.sfz ("i.sfz",
-        "<region> sample=a.wav loop_mode=loop_continuous loop_start=100 loop_end=2000 xfin_locc1=0 xfin_hicc1=64 lfo01_freq=5\n"
+        "<region> sample=a.wav loop_mode=loop_continuous loop_start=100 loop_end=2000 xfin_locc1=0 xfin_hicc1=64 lfo01_freq=5 lfo01_cutoff=1200 eg01_attack=0.2\n"
         "<region> sample=a.wav loop_mode=one_shot region_label=hit\n"
         "<region> sample=gone.wav\n"
         "<region> sample=a.wav trigger=release\n"
@@ -156,7 +157,9 @@ TEST_CASE ("SFZ: what isn't read yet is listed; missing files, release samples a
     CHECK_FALSE (unread.contains ("xfin_locc1"));     // 0.9.0: read
     CHECK_FALSE (unread.contains ("release"));
     CHECK (program->regions[2].trigger == sampler::Region::Trigger::release);
-    CHECK (unread.contains ("lfo01_freq (1)"));        // the newer numbered LFOs: still not
+    CHECK (unread.contains ("lfo01_cutoff (1)"));      // the numbered LFOs' other targets, and envelopes: still not
+    CHECK (unread.contains ("eg01_attack (1)"));
+    CHECK_FALSE (unread.contains ("lfo01_freq"));       // (0.17.0: read, for its level and pitch)
     CHECK (unread.contains ("*sine"));
     CHECK_FALSE (unread.contains ("region_label"));   // names change nothing
     CHECK_FALSE (unread.contains ("one_shot"));       // read
@@ -535,6 +538,81 @@ TEST_CASE ("SAMPLER 0.2.0: KEYSWITCHES: the default plays; a switch key chooses 
     s.chooseKeyswitch (36);
     s.reset();
     CHECK (loudestOf (render (*program, noteOn (60), 0.2, {}, &s)[0], { 220.0, 330.0 }) == 220.0);
+}
+
+TEST_CASE ("SAMPLER 0.16.0: ARTICULATIONS switched by a controller's value or by the MIDI channel; the keys switch too", "[sampler][keyswitch]")
+{
+    // Three articulations: 220 Hz (switch key 36), 330 Hz (37), 440 Hz (38), all on keys 50-70.
+    auto program = std::make_shared<sampler::Program>();
+    const std::array<double, 3> hz { 220.0, 330.0, 440.0 };
+    for (int a = 0; a < 3; ++a)
+    {
+        sampler::Region r;
+        r.sample = testkit::sine (hz[(size_t) a], 1.0);
+        r.loKey = 50;
+        r.hiKey = 70;
+        r.keyCenter = 60;
+        r.velTrack = 0.0f;
+        r.swLoLast = r.swHiLast = 36 + a;
+        program->regions.push_back (r);
+    }
+    program->swLoKey = 36;
+    program->swHiKey = 38;
+    program->swDefault = 36;
+    program->articulations = { { 36, 36, "Sustain" }, { 37, 37, "Tremolo" }, { 38, 38, "Pizzicato" } };
+    sampler::prepareRegions (*program);
+    program->index();
+    const std::initializer_list<double> all { 220.0, 330.0, 440.0 };
+
+    // CONTROLLER: CC 20's value split evenly (0-42 the first, 43-85 the second, 86-127 the third).
+    sampler::Sampler::Settings byCC;
+    byCC.switchBy = 1;
+    byCC.switchCC = 20;
+    sampler::Sampler s;
+    s.prepare (sampleRate);
+    for (const auto& [value, expected] : { std::pair { 0, 220.0 }, std::pair { 42, 220.0 }, std::pair { 43, 330.0 },
+                                           std::pair { 85, 330.0 }, std::pair { 86, 440.0 }, std::pair { 127, 440.0 } })
+    {
+        INFO ("CC 20 = " << value);
+        s.reset();
+        juce::MidiBuffer m;
+        m.addEvent (juce::MidiMessage::controllerEvent (1, 20, value), 0);
+        m.addEvent (juce::MidiMessage::noteOn (1, 60, (juce::uint8) 100), 1);
+        CHECK (loudestOf (render (*program, m, 0.2, byCC, &s)[0], all) == expected);
+    }
+    // Another controller does nothing; the keys still switch.
+    {
+        s.reset();
+        s.chooseKeyswitch (36);
+        juce::MidiBuffer m;
+        m.addEvent (juce::MidiMessage::controllerEvent (1, 21, 127), 0);
+        m.addEvent (juce::MidiMessage::noteOn (1, 60, (juce::uint8) 100), 1);
+        CHECK (loudestOf (render (*program, m, 0.2, byCC, &s)[0], all) == 220.0);
+        s.reset();
+        juce::MidiBuffer k;
+        k.addEvent (juce::MidiMessage::noteOn (1, 38, (juce::uint8) 100), 0);
+        k.addEvent (juce::MidiMessage::noteOn (1, 60, (juce::uint8) 100), 1);
+        CHECK (loudestOf (render (*program, k, 0.2, byCC, &s)[0], all) == 440.0);
+    }
+
+    // MIDI CHANNEL: channel n plays the n-th, several at once; past the last, the one chosen.
+    sampler::Sampler::Settings byChannel;
+    byChannel.switchBy = 2;
+    sampler::Sampler c;
+    c.prepare (sampleRate);
+    c.chooseKeyswitch (36);
+    juce::MidiBuffer both;
+    both.addEvent (juce::MidiMessage::noteOn (2, 60, (juce::uint8) 100), 0);   // the second: 330 Hz
+    both.addEvent (juce::MidiMessage::noteOn (3, 60, (juce::uint8) 100), 0);   // the third: 440 Hz
+    const auto out = render (*program, both, 0.3, byChannel, &c)[0];
+    CHECK (levelAt (out, 330.0, 4800, 4800) > 0.1);
+    CHECK (levelAt (out, 440.0, 4800, 4800) > 0.1);
+    CHECK (levelAt (out, 220.0, 4800, 4800) < 1.0e-3);
+    c.reset();
+    CHECK (loudestOf (render (*program, noteOn (60, 100, 0, 9), 0.2, byChannel, &c)[0], all) == 220.0);   // channel 9: the chosen
+    // As keyswitches (the default), the channel doesn't choose.
+    c.reset();
+    CHECK (loudestOf (render (*program, noteOn (60, 100, 0, 3), 0.2, {}, &c)[0], all) == 220.0);
 }
 
 TEST_CASE ("SAMPLER 0.2.0: a loop goes round seamlessly; loop_sustain stops at note-off; its crossfade keeps the level", "[sampler][loop]")
@@ -1903,4 +1981,302 @@ TEST_CASE ("Disk streaming: legato joins, AUTO SUSTAIN and the ensemble stream a
     CHECK (largestDifference (expected, got) < 1.0e-6f);
     CHECK (streamer.getUnderruns() == 0);
     CHECK (peakOf (expected[0], (size_t) (11.0 * sampleRate) - 2000, (size_t) (11.0 * sampleRate)) > 0.05);   // (looped)
+}
+
+// ================================================================ 0.17.0: Virtual Playing Orchestra 3's files
+TEST_CASE ("SFZ 0.17.0: the EQUALISER's three bands cut and lift their frequency; a band far off leaves it", "[sfz][sampler][vpo]")
+{
+    Folder f;
+    f.wav ("tone.wav", 1000.0, 1.0);
+    const auto levelWith = [&f] (const juce::String& eq)
+    {
+        const auto program = sampler::sfz::load (f.sfz ("eq" + juce::String (juce::Random::getSystemRandom().nextInt (1 << 30)) + ".sfz",
+                                                        "<region> sample=tone.wav pitch_keycenter=60 amp_veltrack=0 " + eq + "\n"));
+        REQUIRE (program != nullptr);
+        CHECK (program->unread.isEmpty());
+        return juce::Decibels::gainToDecibels (levelAt (render (*program, noteOn (60), 0.6)[0], 1000.0, 12000, 12000));
+    };
+    const auto plain = levelWith ("");
+    CHECK (std::abs (levelWith ("eq1_freq=1000 eq1_bw=1 eq1_gain=-12") - plain - (-12.0)) < 0.3);
+    CHECK (std::abs (levelWith ("eq2_freq=1000 eq2_bw=2 eq2_gain=6") - plain - (6.0)) < 0.3);
+    CHECK (std::abs (levelWith ("eq3_freq=1000 eq3_bw=0.5 eq3_gain=-6 eq1_freq=1000 eq1_bw=1 eq1_gain=-6") - plain - (-12.0)) < 0.3);
+    CHECK (std::abs (levelWith ("eq1_freq=60 eq1_bw=1 eq1_gain=12") - plain) < 0.3);
+    CHECK (std::abs (levelWith ("eq1_freq=1000 eq1_bw=1 eq1_gain=0") - plain) < 0.01);   // (0 dB: no filter at all)
+}
+
+TEST_CASE ("SFZ 0.17.0: VIBRATO (pitchlfo_, or a numbered LFO's pitch) after its delay; the numbered LFO's level", "[sfz][sampler][vpo]")
+{
+    Folder f;
+    f.wav ("tone.wav", 440.0, 3.0);
+    const auto pitchSpread = [] (const std::vector<float>& x, double from, double to)
+    {
+        auto lo = 1.0e9, hi = 0.0;
+        for (auto t = from; t + 0.05 <= to; t += 0.025)   // 50 ms windows: a 5 Hz LFO's peaks and troughs
+        {
+            const auto hz = frequencyOf (x, (size_t) (t * sampleRate), (size_t) ((t + 0.05) * sampleRate));
+            lo = std::min (lo, hz);
+            hi = std::max (hi, hz);
+        }
+        return std::pair { lo, hi };
+    };
+    for (const auto* opcodes : { "pitchlfo_depth=50 pitchlfo_freq=5 pitchlfo_delay=1 pitchlfo_fade=0",
+                                 "lfo01_pitch=50 lfo01_freq=5 lfo01_delay=1 lfo01_fade=0 lfo01_wave=1" })
+    {
+        INFO (opcodes);
+        const auto program = sampler::sfz::load (f.sfz ("vib.sfz", juce::String ("<region> sample=tone.wav pitch_keycenter=60 amp_veltrack=0 ") + opcodes + "\n"));
+        CHECK (program->unread.isEmpty());
+        const auto out = render (*program, noteOn (60), 2.6)[0];
+        const auto [steadyLo, steadyHi] = pitchSpread (out, 0.1, 0.95);   // before its delay: the note as recorded
+        CHECK (steadyHi - steadyLo < 1.0);
+        const auto [lo, hi] = pitchSpread (out, 1.3, 2.5);                 // after: +-50 cents, 427-453 Hz (windows smooth it a little)
+        CHECK (lo < 431.0);
+        CHECK (hi > 449.0);
+        CHECK (lo > 425.0);
+        CHECK (hi < 455.0);
+    }
+    // lfo01_volume: dB of level, as amplfo_depth; another wave than a sine is listed as unread.
+    const auto level = sampler::sfz::load (f.sfz ("trem.sfz", "<region> sample=tone.wav pitch_keycenter=60 amp_veltrack=0 lfo01_volume=6 lfo01_freq=4 lfo01_wave=1\n"));
+    CHECK (level->regions[0].lfoDepth == 6.0f);
+    CHECK (level->regions[0].lfoFreq == 4.0f);
+    const auto square = sampler::sfz::load (f.sfz ("sq.sfz", "<region> sample=tone.wav lfo01_volume=6 lfo01_freq=4 lfo01_wave=3\n"));
+    CHECK (square->unread.contains ("lfo01_wave=3 (1)"));
+}
+
+TEST_CASE ("SFZ 0.17.0: amp_random and pitch_random make each note a little different, within their ranges", "[sfz][sampler][vpo]")
+{
+    Folder f;
+    f.wav ("tone.wav", 440.0, 0.5);
+    const auto program = sampler::sfz::load (f.sfz ("rand.sfz", "<region> sample=tone.wav pitch_keycenter=60 amp_veltrack=0 amp_random=6 pitch_random=100\n"));
+    const auto plain = sampler::sfz::load (f.sfz ("plain.sfz", "<region> sample=tone.wav pitch_keycenter=60 amp_veltrack=0\n"));
+    CHECK (program->unread.isEmpty());
+    const auto base = levelAt (render (*plain, noteOn (60), 0.3)[0], 440.0, 4800, 4800);
+    sampler::Sampler s;
+    s.prepare (sampleRate);
+    auto loDb = 100.0, hiDb = -100.0, loHz = 1.0e9, hiHz = 0.0;
+    for (int i = 0; i < 40; ++i)
+    {
+        s.reset();
+        const auto out = render (*program, noteOn (60), 0.3, {}, &s)[0];
+        const auto hz = frequencyOf (out, 2400, 14400);
+        const auto db = juce::Decibels::gainToDecibels (peakOf (out, 2400, 14400) / peakOf (render (*plain, noteOn (60), 0.3)[0], 2400, 14400));
+        loDb = std::min (loDb, db); hiDb = std::max (hiDb, db);
+        loHz = std::min (loHz, hz); hiHz = std::max (hiHz, hz);
+    }
+    CHECK (base > 0.1);
+    CHECK (loDb > -0.1);                 // never quieter (up to 6 dB louder)
+    CHECK (hiDb < 6.1);
+    CHECK (hiDb - loDb > 3.0);           // and they do differ
+    CHECK (loHz > 440.0 * std::pow (2.0, -100.5 / 1200.0));   // +-100 cents
+    CHECK (hiHz < 440.0 * std::pow (2.0, 100.5 / 1200.0));
+    CHECK (hiHz - loHz > 20.0);
+}
+
+TEST_CASE ("SFZ 0.17.0: delay_ccN holds the start back by the controller; sustain_lo is the pedal's threshold; offby", "[sfz][sampler][vpo]")
+{
+    Folder f;
+    f.wav ("tone.wav", 440.0, 1.5);
+    const auto program = sampler::sfz::load (f.sfz ("d.sfz", "<control> set_cc1=0\n<region> sample=tone.wav pitch_keycenter=60 amp_veltrack=0 delay_cc1=0.5 sustain_lo=100 offby=3 ampeg_release=0.001\n"));
+    CHECK (program->unread.isEmpty());
+    CHECK (program->regions[0].offBy == 3);
+    const auto firstSound = [] (const std::vector<float>& x)
+    {
+        for (size_t i = 0; i < x.size(); ++i)
+            if (std::abs (x[i]) > 1.0e-6f)
+                return (int) i;
+        return -1;
+    };
+    CHECK (firstSound (render (*program, noteOn (60), 0.3)[0]) < 4);                 // CC 1 at 0: no delay
+    juce::MidiBuffer wheel;
+    wheel.addEvent (juce::MidiMessage::controllerEvent (1, 1, 127), 0);
+    wheel.addEvent (juce::MidiMessage::noteOn (1, 60, (juce::uint8) 100), 1);
+    CHECK (std::abs (firstSound (render (*program, wheel, 0.8)[0]) - (1 + 24000)) < 4);   // at 127: 0.5 s later
+    // The pedal at 90 doesn't hold (sustain_lo 100); at 110 it does.
+    for (const auto& [pedal, holds] : { std::pair { 90, false }, std::pair { 110, true } })
+    {
+        juce::MidiBuffer m;
+        m.addEvent (juce::MidiMessage::controllerEvent (1, 64, pedal), 0);
+        m.addEvent (juce::MidiMessage::noteOn (1, 60, (juce::uint8) 100), 1);
+        m.addEvent (juce::MidiMessage::noteOff (1, 60), 4800);
+        const auto out = render (*program, m, 0.4)[0];
+        CHECK ((peakOf (out, 9600, 14400) > 0.1) == holds);
+    }
+    // VPO's "Performance" is a sustain to a section (its tremolo, staccato and pizzicato stay theirs).
+    CHECK (sampler::section::kindOf ("C2 Performance") == "sustain");
+    CHECK (sampler::section::kindOf ("C#2 Performance Tremolo") == "tremolo");
+    CHECK (sampler::section::kindOf ("E2 Performance Staccato") == "staccato");
+}
+
+TEST_CASE ("SECTION 0.17.0: a section keeps its files' controller starts (set_cc), pedal and labels: as loud as each file alone", "[section][sampler][vpo]")
+{
+    Folder f;
+    f.wav ("low.wav", 220.0, 0.5);
+    f.wav ("high.wav", 660.0, 0.5);
+    // Both quiet until the mod wheel lifts them (gain_cc1), the wheel starting at 127 (set_cc1), as VPO's performance files.
+    const auto low = f.sfz ("low.sfz", "<control> set_cc1=127 label_cc1=Dynamics\n<region> sample=low.wav lokey=40 hikey=59 pitch_keycenter=57 amp_veltrack=0 volume=-30 gain_cc1=30\n");
+    const auto high = f.sfz ("high.sfz", "<group> sustain_lo=90\n<region> sample=high.wav lokey=60 hikey=80 pitch_keycenter=76 amp_veltrack=0\n");
+    const auto alone = sampler::sfz::load (low);
+    const auto section = sampler::section::load (sampler::section::fromFiles ({ low.getFullPathName(), high.getFullPathName() }));
+    REQUIRE (section != nullptr);
+    CHECK (section->initialCC[1] == 127);
+    CHECK (section->sustainLow == 90);
+    CHECK (section->ccLabels.count (1) == 1);
+    const auto levelAlone = levelAt (render (*alone, noteOn (57), 0.3)[0], 220.0, 4800, 4800);
+    const auto levelInSection = levelAt (render (*section, noteOn (57), 0.3)[0], 220.0, 4800, 4800);
+    CHECK (levelAlone > 0.1);
+    CHECK (std::abs (juce::Decibels::gainToDecibels (levelInSection / levelAlone)) < 0.1);   // (before 0.17.0: 30 dB down)
+}
+
+// ================================================================ 0.18.0: Decent Sampler presets
+TEST_CASE ("DECENT SAMPLER 0.18.0: a .dspreset's samples play as regions: keys, velocity layers, volume, tuning, pan, envelope, loops", "[decent][sampler]")
+{
+    Folder f;
+    f.wav ("Samples/soft.wav", 220.0, 1.0);
+    f.wav ("Samples/loud.wav", 440.0, 1.0);
+    f.wav ("Samples/high.wav", 660.0, 1.0);
+    const auto preset = f.sfz ("Strings.dspreset", R"(<?xml version="1.0" encoding="UTF-8"?>
+<DecentSampler>
+  <effects><effect type="reverb" wetLevel="1.0"/></effects>
+  <ui width="812" height="375"><tab name="main"><label text="Hello"/></tab></ui>
+  <groups attack="0.0" release="0.2" ampVelTrack="0">
+    <group name="Layers" volume="-6dB">
+      <sample path="Samples/soft.wav" rootNote="57" loNote="50" hiNote="59" loVel="0" hiVel="63"/>
+      <sample path="Samples/loud.wav" rootNote="57" loNote="50" hiNote="59" loVel="64" hiVel="127" volume="0dB"/>
+    </group>
+    <group name="Top" pan="100" tuning="1.0">
+      <sample path="Samples/high.wav" rootNote="64" loNote="60" hiNote="70" loopEnabled="true" loopStart="4800" loopEnd="40000" loopCrossfade="2400"/>
+    </group>
+  </groups>
+</DecentSampler>
+)");
+    const auto program = sampler::sfz::load (preset);
+    REQUIRE (program != nullptr);
+    INFO (program->problems.joinIntoString ("|") << " / " << program->unread.joinIntoString ("|"));
+    CHECK (program->problems.isEmpty());
+    CHECK (program->unread.isEmpty());
+    REQUIRE (program->regions.size() == 3);
+    // Velocity layers, each at its own pitch from its root; the group's -6 dB.
+    CHECK (loudestOf (render (*program, noteOn (57, 40), 0.2)[0], { 220.0, 440.0 }) == 220.0);
+    CHECK (loudestOf (render (*program, noteOn (57, 100), 0.2)[0], { 220.0, 440.0 }) == 440.0);
+    CHECK_THAT (frequencyOf (render (*program, noteOn (59, 40), 0.3)[0], 2400, 12000), Catch::Matchers::WithinRel (220.0 * std::pow (2.0, 2.0 / 12.0), 0.003));
+    const auto loud = render (*program, noteOn (57, 100), 0.3)[0];
+    CHECK (std::abs (juce::Decibels::gainToDecibels (levelAt (loud, 440.0, 4800, 4800)) - juce::Decibels::gainToDecibels (0.5) - (-6.0)) < 0.3);
+    // The top group: a semitone up (tuning 1.0), hard right (pan 100), looped with its crossfade in frames.
+    const auto top = render (*program, noteOn (64, 100), 0.3);
+    CHECK_THAT (frequencyOf (top[1], 2400, 12000), Catch::Matchers::WithinRel (660.0 * std::pow (2.0, 1.0 / 12.0), 0.003));
+    CHECK (peakOf (top[0], 2400, 12000) < 0.01 * peakOf (top[1], 2400, 12000));
+    const auto& looped = program->regions[2];
+    CHECK (looped.loop == sampler::Region::Loop::continuous);
+    CHECK (looped.loopStart == 4800);
+    CHECK (looped.loopEnd == 40000);
+    CHECK (looped.loopCrossfade == 2400);
+    CHECK_THAT (program->regions[0].release, Catch::Matchers::WithinAbs (0.2, 1.0e-4));
+}
+
+TEST_CASE ("DECENT SAMPLER 0.18.0: the mod wheel through a knob crossfades dynamics by tag; a menu sets velocity tracking and the attack by velocity", "[decent][sampler]")
+{
+    Folder f;
+    f.wav ("pp.wav", 220.0, 1.8);
+    f.wav ("ff.wav", 440.0, 1.8);
+    // As DS Orchestra Complete's mod-wheel instruments: CC 1 moves the Dynamics knob (position 3 on the tab: labels
+    // count), which sets the instrument's volume and the two tags' volumes; a menu (counted from 1) turns the attack
+    // by velocity on.
+    const auto preset = f.sfz ("Dyn.dspreset", R"(<DecentSampler>
+  <ui><tab>
+    <label text="Attack"/>
+    <control parameterName="Attack" type="float" minValue="0" maxValue="4" value="0.5"><binding type="amp" level="instrument" position="0" parameter="ENV_ATTACK"/></control>
+    <label text="Dynamics"/>
+    <control parameterName="Dynamics" type="float" minValue="0" maxValue="1" value="1.0">
+      <binding type="amp" level="instrument" parameter="AMP_VOLUME" translation="linear" translationOutputMin="0" translationOutputMax="1"/>
+      <binding identifier="ff" type="amp" level="tag" parameter="TAG_VOLUME" translation="table" translationTable="0.0,0;0.5,0;1.0,1"/>
+      <binding identifier="pp" type="amp" level="tag" parameter="TAG_VOLUME" translation="table" translationTable="0.0,1;0.5,1;1.0,0"/>
+    </control>
+    <menu value="1">
+      <option name="Attack"><binding type="note" translationValue="true" midiElementIndex="1" level="midi" parameter="ENABLED" translation="fixed_value"/>
+        <binding type="amp" translationValue="0.3" level="instrument" parameter="AMP_VEL_TRACK" translation="fixed_value"/></option>
+      <option name="Volume"><binding type="note" translationValue="false" midiElementIndex="1" level="midi" parameter="ENABLED" translation="fixed_value"/>
+        <binding type="amp" translationValue="1" level="instrument" parameter="AMP_VEL_TRACK" translation="fixed_value"/></option>
+    </menu>
+  </tab></ui>
+  <groups attack="0.04" release="0.1">
+    <group tags="pp"><sample path="pp.wav" rootNote="57" loNote="40" hiNote="70"/></group>
+    <group tags="ff"><sample path="ff.wav" rootNote="57" loNote="40" hiNote="70"/></group>
+  </groups>
+  <midi>
+    <cc number="1"><binding type="control" level="ui" parameter="VALUE" position="3" translation="linear" translationOutputMin="0" translationOutputMax="1"/></cc>
+    <note note="0-127"><binding type="amp" level="instrument" parameter="ENV_ATTACK" translation="table" translationTable="0.0,1;0.75,0;1.0,0"/></note>
+  </midi>
+  <tags><tag name="pp" volume="0"/><tag name="ff" volume="1"/></tags>
+</DecentSampler>
+)");
+    const auto program = sampler::sfz::load (preset);
+    REQUIRE (program != nullptr);
+    INFO (program->problems.joinIntoString ("|") << " / " << program->unread.joinIntoString ("|"));
+    CHECK (program->unread.isEmpty());
+    CHECK (program->initialCC[1] == 127);      // the knob opens at 1.0: the wheel starts at the top
+    CHECK (program->ownWheel);                 // (PR7-O's own DYNAMICS leaves the wheel to the file)
+    CHECK (program->ccLabels.count (1) == 1);
+    CHECK_THAT (program->regions[0].velTrack, Catch::Matchers::WithinAbs (0.3, 1.0e-4));   // the menu's first option (counted from 1)
+    // At the start, ff only, at full level (velocity 127: no attack time).
+    const auto start = render (*program, noteOn (57, 127), 0.3)[0];
+    CHECK (loudestOf (start, { 220.0, 440.0 }, 4800) == 440.0);
+    CHECK (levelAt (start, 220.0, 4800, 4800) < 0.01 * levelAt (start, 440.0, 4800, 4800));
+    CHECK (std::abs (juce::Decibels::gainToDecibels (levelAt (start, 440.0, 4800, 4800) / 0.5)) < 0.3);
+    // The wheel at 0: pp only, and the instrument's volume at 0 too (as the file says: silent).
+    sampler::Sampler s;
+    s.prepare (sampleRate);
+    juce::MidiBuffer down;
+    down.addEvent (juce::MidiMessage::controllerEvent (1, 1, 32), 0);   // a quarter: pp (the table's first half), volume 0.25
+    down.addEvent (juce::MidiMessage::noteOn (1, 57, (juce::uint8) 127), 1);
+    const auto quarter = render (*program, down, 0.3, {}, &s)[0];
+    CHECK (loudestOf (quarter, { 220.0, 440.0 }, 4800) == 220.0);
+    CHECK (std::abs (juce::Decibels::gainToDecibels (levelAt (quarter, 220.0, 4800, 4800) / 0.5) - juce::Decibels::gainToDecibels (32.0f / 127.0f)) < 0.3);
+    // The attack by velocity: 127 at once, 1 over about a second (the table's 1 s at velocity 0).
+    const auto soft = render (*program, noteOn (57, 1), 1.5)[0];
+    CHECK (peakOf (soft, 0, 4800) < 0.2 * peakOf (soft, 48000, 52800));
+}
+
+TEST_CASE ("DECENT SAMPLER 0.18.0: random round robins share the dice; the library lists presets by their instrument, the number off", "[decent][sampler][library]")
+{
+    Folder f;
+    f.wav ("Strings/Resources/a.wav", 220.0, 0.3);
+    f.wav ("Strings/Resources/b.wav", 330.0, 0.3);
+    const auto preset = f.sfz ("Strings/01 1st Violin Section - Staccato.dspreset", R"(<DecentSampler><groups>
+  <group seqMode="random" seqPosition="1"><sample path="Resources/a.wav" rootNote="57" loNote="40" hiNote="70"/></group>
+  <group seqMode="random" seqPosition="2"><sample path="Resources/b.wav" rootNote="57" loNote="40" hiNote="70"/></group>
+</groups></DecentSampler>)");
+    const auto program = sampler::sfz::load (preset);
+    REQUIRE (program->regions.size() == 2);
+    CHECK_THAT (program->regions[0].loRand, Catch::Matchers::WithinAbs (0.0, 1.0e-4));
+    CHECK_THAT (program->regions[0].hiRand, Catch::Matchers::WithinAbs (0.5, 1.0e-4));
+    CHECK_THAT (program->regions[1].loRand, Catch::Matchers::WithinAbs (0.5, 1.0e-4));
+    CHECK_THAT (program->regions[1].hiRand, Catch::Matchers::WithinAbs (1.0, 1.0e-4));
+    std::set<double> heard;
+    sampler::Sampler s;
+    s.prepare (sampleRate);
+    for (int i = 0; i < 24; ++i)
+    {
+        s.reset();
+        heard.insert (loudestOf (render (*program, noteOn (57), 0.15, {}, &s)[0], { 220.0, 330.0 }));
+    }
+    CHECK (heard.size() == 2);
+    // The browser finds it, under strings, as "1st Violins".
+    const auto entries = library::scan ({ f.dir });
+    REQUIRE (entries.size() == 1);
+    CHECK (entries[0].section == library::Section::strings);
+    CHECK (entries[0].instrument == "1st Violins");
+    CHECK (library::partLabel ("01 1st Violin Section - Staccato") == "1st Violins");
+    // Several make a section (each its own keys), as SFZ files do.
+    f.wav ("Low/Resources/c.wav", 110.0, 0.3);
+    const auto low = f.sfz ("Low/Basses.dspreset", R"(<DecentSampler><groups><group><sample path="Resources/c.wav" rootNote="45" loNote="28" hiNote="50"/></group></groups></DecentSampler>)");
+    const auto section = sampler::section::fromFiles ({ preset.getFullPathName(), low.getFullPathName() });
+    REQUIRE (section.parts.size() == 2);
+    const auto both = sampler::section::load (section);
+    REQUIRE (both != nullptr);
+    CHECK (loudestOf (render (*both, noteOn (33), 0.15)[0], { 110.0 * std::pow (2.0, -12.0 / 12.0), 220.0 }) != 220.0);
+    CHECK (peakOf (render (*both, noteOn (33), 0.15)[0]) > 0.1);
+    CHECK (peakOf (render (*both, noteOn (60), 0.15)[0]) > 0.1);
+    // A broken file says so.
+    const auto broken = sampler::sfz::load (f.sfz ("bad.dspreset", "<NotDecent/>"));
+    CHECK (broken->regions.empty());
+    CHECK (broken->problems.joinIntoString ("|").contains ("not a Decent Sampler preset"));
 }

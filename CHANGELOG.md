@@ -1,5 +1,108 @@
 # Changelog
 
+## 0.20.0
+
+**CHECK FOR UPDATES** on the SETTINGS page (you asked for it in every PR7 plug-in, as the studio got it in PR7-S
+0.296.0-0.299.1). The work is the studio's own code, copied unchanged; only what's PR7-O's differs.
+
+- **CHECK FOR UPDATES** asks GitHub for PR7-O's releases. It says UP TO DATE, or "0.x.y IS READY" with the notes of
+  every newer version, newest first, and three choices: **UPDATE**, **DOWNLOAD ONLY**, **LATER**.
+- **A quiet check** when PR7-O's window opens, once a day at most (CHECK ONCE A DAY WHEN THE WINDOW OPENS turns it
+  off). It only lights the key: UPDATE READY. Nothing is downloaded without you.
+- **The download** goes into Documents/Paragon/Paragon PR7-O/Updates, with a progress bar and CANCEL. A failed,
+  short or cancelled download is deleted and nothing changes.
+- **UPDATE**: a plug-in can't replace itself while your DAW has it loaded (Windows locks the file), so PR7-O unpacks
+  the zip and starts a small helper that waits for your DAW to close, then copies the new Paragon PR7-O.vst3 over
+  this one. The page says "THE UPDATE INSTALLS WHEN YOU CLOSE <your DAW>". On Windows a small black window waits for
+  it: leave it open. Nothing is restarted: open your DAW again and the next time PR7-O's window opens it says
+  "UPDATED TO 0.x.y" once (or, if the copy didn't happen, where the helper's log is).
+- **If your VST3 folder can't be written** (C:\Program Files\Common Files\VST3 without administrator rights), it
+  says so and opens the unpacked folder, so you can copy Paragon PR7-O.vst3 yourself with your DAW closed.
+- Linux builds now use libcurl for HTTPS (JUCE's web streams); Windows uses its own (WinINet).
+
+## 0.19.0
+
+**A new INSTRUMENT page: PR7-K's front panel, with artwork for each instrument group** (you: "mimic what we did with
+the synthesizer and use artwork for each of the instrument groups", "completely mimic the faceplate of the pr7k",
+"Drop the current instrument pictures entirely"; after the mock-ups: "Build it").
+
+- **The front panel**, laid out as PR7-K's: the PR7 badge (the same in every PR7), a screen with the preset's slot,
+  the instrument's group, its name and its notes scrolling (click it for PRESETS), PRESET up / down keys, MOD and
+  EXPR wheels (controllers 1 and 11), and the knobs you reach for most: LEVEL, PAN; MIC, ROOM, DECAY (the stage);
+  RELEASE, GLIDE.
+- **Artwork for each group** under it: STRINGS, BRASS, WOODWINDS, PERCUSSION, KEYS & HARP, CHOIR, FX & HITS, each
+  in its own neon lettering and scene (our own designs). It shows the group of whatever is loaded; a section shows the
+  group most of its parts are in. STAGE and REGIONS are a click away, as before.
+- **SHOW RACK** (above SHOW KEYBOARD) brings back the full rack with every control: LOAD, SECTION, articulations,
+  routing, the stage and the ensemble. Nothing was taken away.
+- The old instrument drawings (violins, brass, woodwinds with their notes lit) are gone.
+
+## 0.18.0
+
+**Decent Sampler instruments load in PR7-O** (you: "can we load decent sampler instruments in our pr7-0?", then "Go
+with DS Orchestra Complete").
+
+- **LOAD, drag and drop, NEW SECTION and the library browser take `.dspreset` files** as well as SFZ. Add a Decent
+  Sampler library's folder with ADD FOLDER... and its instruments are listed by section like the others (the library's
+  own file numbers hidden, its order kept).
+- **They play the way they do in Decent Sampler:** samples, keys, velocity layers, round robins, loops and release
+  samples; the instrument's own knob settings as it opens; **dynamics on the mod wheel** where the instrument wires
+  them that way; the attack set by how hard you play where it does. Everything PR7-O adds works on them too: sections,
+  the stage, the mixer, the ensemble, legato.
+- **Left out:** Decent Sampler's own screen (PR7-O shows its own pages) and each instrument's built-in reverb, delay and
+  chorus (PR7-O's STAGE and FX do that work).
+- **Checked on DS Orchestra Complete (Community Edition)**, a free whole orchestra with orchestra hits, brass hits and
+  falls, muted brass, pads, saxophone, many choirs and percussion: all 152 of its mod-wheel instruments load with
+  nothing missing. Get it from GitHub (Thiago-Morais/DS-Orchestra-Complete-CE: Code, Download ZIP), unzip it, ADD
+  FOLDER. It's loud: a full string-section chord peaks over 0 dBFS with the wheel at the top, where it starts, so take
+  LEVEL down for big chords. No GET button for it yet: it has no licence file.
+- Not checked here: listening; zipped `.dslibrary` packages (unzip them first); other Decent Sampler libraries that work
+  differently (articulation buttons on their own screen).
+
+## 0.17.0
+
+**Virtual Playing Orchestra 3: a third free library, with its own GET button and preset bank** (you: "Add virtual
+playing Orchestra 3 to the pr7-o").
+
+- **GET VPO 3** (0.7 GB) in the library (LOAD), beside VSCO 2 CE and Sonatina. VPO is Paul Battersby's free orchestra,
+  built from Sonatina, VSCO 2 CE, No Budget Orchestra, the Philharmonia Orchestra's and others' samples: free to use
+  and share with credit (SETTINGS' THE SOUNDS credits it), the music you make yours to sell. PR7-O downloads version
+  3.2.1.1 from a copy on GitHub.
+- **The VIRTUAL PLAYING bank** (VP01-VP10) in PRESETS: five-part strings (sustain, tremolo, staccato, pizzicato on
+  keyswitches from C7), pizzicato strings, brass, woodwinds, the woodwinds' relatives (contrabassoon, bass clarinet,
+  English horn, alto flute, piccolo), **staccato strings** and **brass stabs** (doubled an octave down) for heavy
+  riffs, choir, timpani and harp, each on the stage. VPO's files set the level from the mod wheel themselves (it starts
+  half way up); play harder for a quicker attack.
+- **What VPO's files use that PR7-O didn't read before** (all 454 load now, nothing missing or skipped):
+  - an **EQ on each sample** (up to three bands): VPO cuts and lifts its sources by up to 12 dB so they match;
+  - **vibrato** fading in after the note starts;
+  - each note a **little different** in level and pitch, as real players are;
+  - the mod wheel holding the start back a moment (an accent), and the sustain pedal's own threshold.
+- **Fixed: a section lost its files' own controller settings** (since 0.4.0). Every controller started at 0, so
+  files whose level follows the mod wheel started far too quiet in a section: VPO's by 17 dB. **Sonatina's sections**
+  (its keyswitch files start the wheel at 96) now start where Sonatina meant them to.
+- Measured: VPO's string section with its EQ uses 1.8% of one core for a 10-note chord (VSCO's: 1.5%). Not checked
+  here: listening, and the download itself (this machine can't reach GitHub's archives).
+
+## 0.16.0
+
+**Articulations switched by a controller or by MIDI channel, not only by keyswitch keys** (you: "Do the articulations",
+the plan's stage 4), and a little less work when nothing plays.
+
+- **SWITCH BY**, on the rack's ARTICULATIONS page (SWITCHES):
+  - **KEYSWITCHES** (as before): the instrument's switch keys.
+  - **CONTROLLER:** a controller's value picks the articulation: 0-127 split evenly between them, in order. The CC
+    knob beside it chooses which controller (CC 20 by default, one MIDI leaves unassigned, so nothing else answers to
+    it). Under each articulation's name: the value that reaches it ("CC 20 = 26"), for a DAW's articulation map.
+  - **MIDI CHANNEL:** a note on channel 1 plays the first articulation, channel 2 the second... so you can play
+    sustains and staccatos at the same time from two tracks. In this mode PR7-O listens on every channel.
+  - The keyswitch keys always switch too, whichever way is chosen. Saved with presets and projects.
+- **The mixer's cost, measured** on VSCO's string section (a 10-note chord, 4 players, on the mod wheel): 5.6% of one
+  core (0.14.0, before the mixer: 5.3%, the same within the noise), with STAGE 4.7% (5.2%), with both octave
+  doublings 9.2% (10.0%); an EQ and a compressor on all five strips adds about 3%. With nothing playing it had gone
+  from 0.1% to 0.4% (every part's buffer cleared each block, used or not): now only the parts in use are cleared.
+- Not checked here: an articulation map in a DAW (Cubase's expression maps, Reaper's...) sending these values.
+
 ## 0.15.0
 
 **THE MIXER: a strip for every part, in the rack's style, on its own tab** (you, on the mock-up: "OMG that Tron style

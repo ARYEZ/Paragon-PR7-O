@@ -489,6 +489,144 @@ tools, which need the owner's riffs)
   disk and a test playing faster than real time loses frames), UiTests "THE MIXER tab 0.15.0" (controls, editor,
   every pixel in family colours).
 
+## 0.16.0: ARTICULATIONS by controller or channel (the owner: "Do the articulations and run the speed benchmark")
+
+- Parameters (hint 47, `pr7o0160`): `artSwitchBy` (`switchByNames` Keyswitches / Controller / MIDI Channel),
+  `artSwitchCC` (0-127, 20). `Sampler::Settings::switchBy / switchCC`; CONTROLLER: CC `switchCC` sets `keyswitch` to
+  articulation `value * n / 128`; MIDI CHANNEL: `switchFor (program, channel, settings)` per note (playNote,
+  playReleases) = the (channel-1)-th articulation's `lo` while there are that many, else `keyswitch`; the processor
+  passes channel 0 (every channel) in that mode. Keys always switch. Rack: the ARTICULATIONS page has its side column
+  now (`hasSide` always): SWITCH BY menu (`switchByMenu`), CC compact knob (`switchCCKnob`, `sideKnobCell`, shown only
+  for CONTROLLER, `showSwitchCC`), hints under the names (`setArticulationHints`; CONTROLLER's value = ceil (i x 128 /
+  n), the first of its band). Tests: SamplerTests "SAMPLER 0.16.0: ARTICULATIONS switched...", ProcessorTests MIDI
+  CHANNEL (every channel heard by channel).
+- **Benchmark** (probe `/tmp/claude-0/probes/ScratchBench.cpp`, `BENCH_MIXER` adds EQ + COMP on 5 strips; built
+  against a 0.14.0 worktree with `FETCHCONTENT_SOURCE_DIR_JUCE` / `_CATCH2` pointing at this build's `_deps`): idle
+  0.1 -> 0.4%, chord 5.3 -> 5.6, + STAGE 5.2 -> 4.7, + double 10.0 -> 9.2, + mixer effects 12.4. Idle fixed: only
+  `2 x numParts` part channels cleared, the stage's pair only when it runs (`Stage::process` adds into it).
+
+## 0.17.0: VIRTUAL PLAYING ORCHESTRA 3 (the owner: "Add virtual playing Orchestra 3 to the pr7-o")
+
+- **The library** (Paul Battersby; free; its license.htm: free use, free redistribution with credit, never sold; built
+  from SSO, VSCO 2 CE, No Budget Orchestra, the Philharmonia's, Mattias Westlund's, Iowa's and stamperadam's samples,
+  each under its own licence). virtualplaying.com is refused by this session's network; read from the GitHub copy
+  `open-soundfonts/Virtual_Playing_Orchestra_3` (3.2.1.1, commit b0afa0f; 454 SFZ, 1637 WAVs, 700 MB; the SFZ files at
+  the top in Strings / Brass / Woodwinds / Percussion / Vocals / Keys, samples under `libs/` by source, paths
+  `..\libs\...`), cloned into `/tmp/claude-0/vpo/repo` (checkout ~10 min). Its mirror's LICENSE file (GPL 3) is the
+  mirror owner's; VPO's own terms are in `Documentation/license.htm`.
+- Counted (`/tmp/claude-0/probes/sso/count.py`), then all 454 loaded (probe `tests/ScratchVpo.cpp`, not committed):
+  0 problems; unread only what 0.17.0 added. `Sfz`: `Region::eq` (eq1-3_ freq / bw / gain: VPO cuts up to 12 dB to
+  match its sources), `pitchLfo*` (pitchlfo_; lfoN_pitch, lfoN_volume into the level LFO; sine only: other
+  lfoN_wave listed), `ampRandom` (0..+dB: our reading, as sfizz), `pitchRandom` (+-cents), `delayCC` (delay_ccN),
+  `Program::sustainLow` (sustain_lo: the pedal is up at that value and under it, default 63, as VPO's comment says
+  Sforzando reads it), offby = off_by. `Sampler`: up to three RBJ peaking biquads per voice (TDF II,
+  coefficients at the voice's start; `numEq`), vibrato as the speed times `vibRatio` (block-rate target, ramped per
+  sample). `section::kindOf`: "Performance" = sustain. Seating / OrchestraView read VPO's hyphenated names
+  ("2nd-violin", "english-horn").
+- `downloads::vpo()` (GET "VPO 3", the GitHub archive of that commit; marker `Strings/1st-violin-SEC-PERF-KS-C2.sfz`);
+  THE SOUNDS credits it; expansion bank **VIRTUAL PLAYING** "VP" (VP01-VP10, names start "VPO": strings, pizzicato,
+  brass, woodwinds, woodwind colours, staccato strings x2 players, brass stabs + octave down, choir, timpani, harp).
+  The PERF files follow the mod wheel themselves (gain_cc1, set_cc1=64), so DYNAMICS stays on velocity. LEVEL 0 dB
+  (VP06 +6, harp -6): at the wheel's start VPO's sections sit ~6 dB under VSCO's (-29 vs -23 dBFS RMS, a 10-note
+  chord), the wheel's full lift +17 dB. Top parts end at B6 so switches land on C7 (a top note past it puts them under
+  the lowest: C-1).
+- **A section bug found on the way** (since 0.4.0): `section::load` dropped each file's `initialCC` (set_ccN),
+  `sustainCC`, labels and `ownWheel`: every controller started at 0, so files whose level follows the wheel (VPO's
+  gain_cc1, Sonatina's KS files: set_cc1=96 with crossfades on CC 1) started far too quiet in a section (VPO 17 dB).
+  Now merged from the parts (the first that sets each). Test "SECTION 0.17.0".
+- Checked (probe, not committed): all ten VP presets load from the real files, 0 problems / unread; 1.8% of a core for
+  VP01's chord vs 1.5% for VO01's; demo WAVs. Not checked: listening; the GET download itself (GitHub archives of
+  other people's repos are refused by this session's proxy, as VSCO's and Sonatina's were).
+
+## 0.18.0: DECENT SAMPLER presets (the owner: "can we load decent sampler instruments in our pr7-0?", then "Go with DS Orchestra Complete")
+
+- **`dsp/sampler/Decent.*`** (namespace `sampler::decent`): `read (preset, problems, unread)` turns a `.dspreset` (XML) into
+  SFZ opcode maps that `sfz::load` takes instead of `parse` (so streaming, sections, the stage, legato... all follow).
+  `<groups>` / `<group>` / `<sample>` attributes inherit (path, rootNote, loNote / hiNote (numbers or names, C3 = 60),
+  loVel / hiVel, start / end, volume ("dB" suffix, else linear), tuning (semitones), pan, pitchKeyTrack, attack / decay /
+  sustain (0-1) / release, ampVelTrack (0-1), loopEnabled / loopStart / loopEnd / loopCrossfade (frames: internal opcode
+  `pr7o_loop_crossfade_frames`), trigger, seqMode random (lorand / hirand by seqPosition) / round_robin, tags, enabled).
+  **Bindings**: the first `<ui><tab>`'s children by position (labels count: a cc binding's `position` 7 was the 8th
+  child); knobs (`control`, `labeled-knob`) and menus (`value` counted from 1) applied once at their starting values
+  (ENV_*, AMP_VEL_TRACK, AMP_VOLUME, TAG_VOLUME, note ENABLED by `midiElementIndex`); a `<midi><cc>` moving a knob, or
+  bound straight to AMP_VOLUME / TAG_VOLUME, becomes per-region level curves (`pr7o_cccurve<cc>`: 128 gains, curves
+  multiplied; `Region::ccCurves`, shared; `Sampler::controlGainOf` interpolates) and `set_cc` (the value putting the knob
+  where it opens; direct ones: the closest to the starting volumes) + `label_cc`; `<midi><note>` ENV_ATTACK ->
+  `pr7o_velattack` (`Region::attackByVelocity`, velocity 0-1 -> seconds). Translations: linear (outMin / outMax over the
+  source's range), table (raw input units), fixed_value, none (a knob's raw value; a cc's 0-1). Effects, GLIDE_TIME,
+  ENV_ATTACK_CURVE left out (PR7-O's STAGE / FX instead); buttons and other bindings listed as unread.
+- Everywhere SFZ was taken: LOAD / drop / NEW SECTION, the processor's loader, `section::fromFiles`, `library::scan`
+  (`*.sfz;*.dspreset`); names: `section::labelOf` and the browser drop a leading file number ("01 ", "03-1 "), the
+  browser still sorts by the file name; word table + sax, clavichord, temple blocks, shakers, orchestra hits (other),
+  string / brass pads, brass FX.
+- **DS Orchestra Complete CE** (`github.com/Thiago-Morais/DS-Orchestra-Complete-CE`, after Shovan Das's free library;
+  **no licence file**: no GET button / presets until permission is clear) cloned into `/tmp/claude-0/ds/ce` (Modwheel
+  Controlled samples checked out: 2.3 GB). Probe `/tmp/claude-0/ds/ScratchDs.cpp` (not committed): all 152 mod-wheel
+  presets load, 0 problems, unread only one file's cc binding to a missing knob; 6378 / 6508 regions follow the wheel;
+  a 5-part string section's level falls ~45 dB with the wheel and comes back. Its samples are hot: a 10-note chord of
+  the section peaks +10 dBFS at the wheel's top (DS starts it there). Demo WAVs. Not checked: listening; `.dslibrary`
+  (zipped) packages; other DS libraries' bindings (keyswitch buttons...).
+
+## 0.19.0: THE FRONT PANEL and the groups' artwork (the owner: "mimic what we did with the synthesizer and use artwork for each of the instrument groups"; "completely mimic the faceplate of the pr7k"; "Drop the current instrument pictures entirely"; after the mock-ups: "Build it")
+
+- **`ui/InstrumentFace.*`** (PR7-K's SynthFace laid out the same, 1476 x 372 units on top): `PedalBody::paintBadge`
+  ("ORCHESTRA INSTRUMENT": every PR7's badge, the owner: "one constant across all plugins"), the LCD (`Screen` slot ·
+  group / name / notes scrolling / EDITED; click: PRESETS via `InstrumentPage::onShowPresets`), PRESET up / down
+  (`stepRig`), `FaceWheel`s MOD / EXPR (PR7-K's; the processor injects CC 1 / 11 at sample 0: `setScreenModWheel` /
+  `setScreenExpression`), knobs (`ParamControl::setPedal`, values now printed in `Finish::inkDim`) LEVEL, PAN | MIC,
+  ROOM, DECAY (STAGE, under a 142-unit screen) | RELEASE, GLIDE; under a neon seam the panel (`getPanelArea`) for
+  ARTWORK / STAGE / REGIONS.
+- **`ui/GroupArt.*`**: `orchestra::groupOf (instrument string)` (`library::sectionOf` of the file name and folder; a
+  section: the group with most parts, ties to the first of strings, brass, woodwinds, percussion, keys, choir, other),
+  `groupName` (plain: STRINGS... KEYS & HARP, FX & HITS), `pictureFor` (cached, `inFamily`); `GroupArt` draws it behind
+  rounded glass with a neon edge, a change fading over 0.25 s (`finishFadeForTest`); never cropped at its sides (a
+  taller panel letterboxes in the banners' 170a0e). Nothing loaded: "NO INSTRUMENT". It doesn't respond to playing
+  (the owner's choice). `geometry()` / `inFamily` moved here from OrchestraView (StageView uses them).
+- **Artwork**: `resources/orchestra/groups/*.jpg` (2136 x 428), made by `art.py` (SVG + Google OFL fonts baked in) and
+  `render.js` (Playwright, 1.5x); README there. Brass is a trumpet (the owner: "make it look more like a trumpet").
+- **Gone**: OrchestraView (strings / brass / woodwind pictures, stops, valves, slide, fingerings), their 22 JPEGs and
+  Blender scripts (`strings3d.py`, `brass3d.py`, `woodwinds3d.py`; in git history); orchestra.json keeps its old keys
+  (only `stage` is read).
+- **`InstrumentPage`**: the face by default; SHOW / HIDE RACK (MainView, over SHOW KEYBOARD, only on INSTRUMENT;
+  `processor.rackShownInWindow`, kept while the plugin is open, not saved) swaps in 0.5.0-0.18.0's rack with the
+  panel under it. `panelArea()`, `Backdrop` (DockStyle panel behind STAGE / REGIONS), the browser over the panel.
+  Snapshot `PARAGON_SNAPSHOT_SHOWRACK=1`. Tests: "THE INSTRUMENT page 0.19.0" x2 (groups, every picture's hues, the
+  face's knobs / screen / PRESET keys / SHOW RACK); the colours scan covers every group's artwork.
+
+## 0.20.0: CHECK FOR UPDATES (the owner asked for it in every PR7 plug-in, as PR7-S 0.296.0-0.299.1)
+
+- **`source/engine/Updates.h/.cpp`**: PR7-S's at commit e2c3800 (0.299.1, the Windows cmd.exe fix), **byte for byte**
+  (namespace `paragon::updates`; juce_core / juce_events only). Don't edit them here: change PR7-S's and copy again.
+- **`ui/UpdatePanel.*`**: `pluginUpdates::source()` (ARYEZ/Paragon-PR7-O, `JucePlugin_VersionString`,
+  "-Windows-VST3.zip" / "-Linux-VST3.zip", no mac, Documents/Paragon/Paragon PR7-O/Updates; notes end at "## Installing",
+  which CI's release-install.md starts with), `bundleOf (module)` (walks up to the `.vst3` folder: on Windows the module
+  is itself named "....vst3", so start from its parent), `loadedBundle()` (from `currentExecutableFile`), `hostName()`,
+  `installPlan` (copies the unpacked bundle's contents over the loaded one, waits for our pid = the DAW's,
+  `helperWaitSeconds` 7 days (PR7-S's 60 s suits a program that quits itself), starts nothing). `UpdatePanel` (PR7-S's
+  page + downloading (`ProgressBox::paintBar`, CANCEL), downloaded, waiting, notWritable states), `Updater` (PR7-S's
+  Hub logic: key, `checkIfDue`, `check`, `showAnswer`, `download`, `install`, `showJustInstalled`).
+- Owned by `SettingsPage` (UPDATES panel under THE SOUNDS; the answer's panel covers the page). `MainView`'s constructor:
+  `showJustInstalled()` (then SETTINGS shown) and `checkIfDue()`. Only a real plug-in (`wrapperType` not Undefined) has
+  a settings file and checks quietly: tests and snapshots never reach GitHub. Settings (the "Paragon PR7-O" file,
+  opened fresh per change so Finish's keys aren't overwritten): updateCheckAuto, updateCheckLast, updateJustInstalled,
+  updateWaitingPid (the same DAW still open: no "didn't finish" yet).
+- `ParagonLookAndFeel::litProperty` lights a plain key (UPDATE READY, UPDATE). Linux: `NEEDS_CURL TRUE` in
+  `juce_add_plugin` (JUCE sets JUCE_USE_CURL and links libcurl; defining JUCE_USE_CURL ourselves duplicates JUCE's);
+  CI installs libcurl4-openssl-dev. Snapshot `PARAGON_SNAPSHOT_UPDATES=lit|ready|downloading|waiting|notwritable|installed`
+  (PAGE=settings). Tests `tests/UpdateTests.cpp`; `[.updates-live]` (hidden) really asks GitHub and downloads the
+  newest zip: passed here. Not checked: the swap inside a real DAW on Windows.
+
+## Next release (unreleased): PR7-K's window, keyboard hidden, pearl black (the owner: "set the obsidian finish ... as the default for the faceplate ... set hide keyboard as default ... open at the exact same default size as the PR7-K")
+
+- No family plug-in has a finish called "obsidian" (PR7-K 1.1.0 and PR7-O: Pearl White / Pearl Black / Pearl White +
+  Neon); read as PR7-K's default, **Pearl Black**: `Finish.cpp`'s default when nothing is saved (PR7-O has no finish
+  chooser in its UI, so every PR7-O now opens black; only snapshots call `Finish::set`).
+- **The canvas is always 1600 x 900** (`MainView::heightFor` and `onHeightChanged` gone): each window opens with the
+  keyboard hidden, and its 148 px go to the pages and the OUTPUT strip (`resized`: `grow`); SHOW KEYBOARD takes them
+  back. The editor is PR7-K's (fixed 16:9, `openingSize` identical: up to 1824 x 1026, 1706 x 959 on 1080p; PR7-G's
+  `fitToView` / `widthToFit` gone). Every page checked at 820 tall (FX centres its units). Snapshot
+  `PARAGON_SNAPSHOT_KEYBOARD=1` shows the keyboard (it was `=0` to hide it).
+
 ## The plan (`PR7-O PLAN.md`), next
 
 Sections are split only (0.4.0; layered was offered too: not asked for). Next in the order told to the owner:

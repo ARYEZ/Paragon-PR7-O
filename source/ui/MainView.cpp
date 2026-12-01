@@ -126,11 +126,26 @@ MainView::MainView (ParagonX1AudioProcessor& processorToShow)
     keyboardButton.getProperties().set (ParagonLookAndFeel::textSizeProperty, 12.0);
     addAndMakeVisible (keyboardButton);
 
+    // 0.19.0: SHOW / HIDE RACK over SHOW KEYBOARD (PR7-K's): the INSTRUMENT page's front panel or its rack.
+    rackButton.setTooltip ("Shows the rack (every control: LOAD, SECTION, the PLAYING, SWITCHES, ROUTING, STAGE and ENSEMBLE pages) "
+                           "instead of the front panel, or the front panel again.");
+    rackButton.onClick = [this] { audioProcessor.rackShownInWindow = ! audioProcessor.rackShownInWindow; applyRackShown(); };
+    rackButton.getProperties().set (ParagonLookAndFeel::textSizeProperty, 12.0);
+    addAndMakeVisible (rackButton);
+    instrumentPage.onShowPresets = [this] { showPage (Page::presets); };
+    applyRackShown();
+
     audioProcessor.rigBroadcaster.addChangeListener (this);
     refreshRig();
     startTimerHz (5);
     setWantsKeyboardFocus (true);
     applyKeyboardView();   // the view's height (the editor sizes the window from it)
+
+    // CHECK FOR UPDATES (0.20.0): after an update, "UPDATED TO x" once on SETTINGS (so it's seen); then the quiet check,
+    // once a day at most, which only lights SETTINGS' key. (Neither in tests or snapshots: no settings file there.)
+    if (settingsPage.getUpdater().showJustInstalled())
+        showPage (Page::settings);
+    settingsPage.getUpdater().checkIfDue();
 }
 
 MainView::~MainView()
@@ -145,12 +160,20 @@ void MainView::showPage (Page newPage)
               : newPage == Page::mixer ? mixerTab : instrumentTab;
     tab.setToggleState (true, juce::dontSendNotification);
     instrumentPage.setVisible (newPage == Page::instrument);
+    rackButton.setVisible (newPage == Page::instrument);
     fxPage.setVisible (newPage == Page::fx);
     mixerPage.setVisible (newPage == Page::mixer);
     rigBrowser.setVisible (newPage == Page::presets);
     settingsPage.setVisible (newPage == Page::settings);
     if (progressBox.isVisible())
         progressBox.toFront (false);
+}
+
+void MainView::applyRackShown()
+{
+    const auto shown = audioProcessor.rackShownInWindow;
+    rackButton.setButtonText (shown ? "HIDE\nRACK" : "SHOW\nRACK");
+    instrumentPage.setRackShown (shown);
 }
 
 void MainView::setKeyboardShown (bool shown)
@@ -165,15 +188,11 @@ void MainView::applyKeyboardView()
 {
     keyboardButton.setButtonText (keyboardShown ? "HIDE\nKEYBOARD" : "SHOW\nKEYBOARD");
     keyboard.setVisible (keyboardShown);
-    const auto wanted = heightFor (keyboardShown);
-    if (getHeight() != wanted)
-    {
-        setSize (width, wanted);   // lays it out again
-        if (onHeightChanged)
-            onHeightChanged();
-    }
+    if (getHeight() != height)
+        setSize (width, height);   // (the first time: lays it out)
     else
-        backgroundCache.invalidate(), repaint();
+        resized();                 // the pages taller or shorter
+    repaint();
 }
 
 void MainView::refreshRig()
@@ -322,7 +341,7 @@ void MainView::paintBackground (juce::Graphics& g)
     g.drawHorizontalLine (juce::roundToInt (64.0f * mockScale), 0.0f, (float) getWidth());
 
     // The keyboard strip's frame, while it's shown.
-    if (keyboardShown && getHeight() >= height)
+    if (keyboardShown)
         DockStyle::drawPanel (g, stripArea.toFloat());
 }
 
@@ -343,16 +362,22 @@ void MainView::resized()
     settingsButton.setBounds (mock (1611, 14, 1649, 50));
 
     // SHOW / HIDE KEYBOARD at the OUTPUT strip's foot, the strip shortened over it.
-    outputColumn.setBounds (outputArea.withTrimmedBottom (48));
-    keyboardButton.setBounds (outputArea.withTrimmedTop (outputArea.getHeight() - 42).reduced (2, 0));
+    // 0.19.0: SHOW / HIDE RACK over it.
+    // 0.21.0: with the keyboard hidden, the OUTPUT strip and the pages reach down over its place.
+    const auto grow = keyboardShown ? 0 : MainView::stripHeight;
+    const auto output = outputArea.withHeight (outputArea.getHeight() + grow);
+    const auto pages = pageArea.withHeight (pageArea.getHeight() + grow);
+    outputColumn.setBounds (output.withTrimmedBottom (48 + 46));
+    rackButton.setBounds (output.withTrimmedTop (output.getHeight() - 42 - 46).withHeight (42).reduced (2, 0));
+    keyboardButton.setBounds (output.withTrimmedTop (output.getHeight() - 42).reduced (2, 0));
 
     keyboard.setBounds (stripArea.reduced (8, 6));
     keyboard.layOut();
 
-    instrumentPage.setBounds (pageArea);
-    fxPage.setBounds (pageArea);
-    mixerPage.setBounds (pageArea);
-    rigBrowser.setBounds (pageArea);
-    settingsPage.setBounds (pageArea);
+    instrumentPage.setBounds (pages);
+    fxPage.setBounds (pages);
+    mixerPage.setBounds (pages);
+    rigBrowser.setBounds (pages);
+    settingsPage.setBounds (pages);
     progressBox.setCentrePosition (getLocalBounds().getCentre());
 }

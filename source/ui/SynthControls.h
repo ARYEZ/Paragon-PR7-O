@@ -40,6 +40,8 @@ public:
     void setLabelBelow (bool);
     // PR7-I 0.5.0: as on PR7-G's rack: the name stamped above, the rack's big knob, the value on a small orange screen.
     void setRack (bool);
+    // 0.19.0, PR7-K's front panel: a pedal knob (the floor unit's), its name above in bold, its value under it.
+    void setPedal();
     const juce::String& getParameterId() const noexcept { return parameterId; }
 
     void resized() override;

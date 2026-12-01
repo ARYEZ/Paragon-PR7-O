@@ -178,6 +178,18 @@ void ParamControl::setLabelBelow (bool below)
     resized();
 }
 
+void ParamControl::setPedal()
+{
+    if (slider != nullptr)
+        slider->getProperties().set (ParagonLookAndFeel::pedalKnobProperty, true);
+    label.setFont (juce::FontOptions (12.0f, juce::Font::bold));
+    label.setColour (juce::Label::textColourId, Finish::isBlack() ? ParagonColours::text : Finish::ink());
+    // PR7-O 0.19.0: the value under it printed too (white vanished into the pearl white finishes).
+    if (slider != nullptr)
+        slider->setColour (juce::Slider::textBoxTextColourId, Finish::isBlack() ? ParagonColours::textDim : Finish::inkDim());
+    repaint();
+}
+
 void ParamControl::setRack (bool inRack)
 {
     rack = inRack;

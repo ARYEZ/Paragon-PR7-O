@@ -2,7 +2,7 @@
 
 #include "OrchestraImages.h"
 #include "library/Library.h"
-#include "ui/OrchestraView.h"
+#include "ui/GroupArt.h"
 #include "ui/ParagonLookAndFeel.h"
 
 namespace

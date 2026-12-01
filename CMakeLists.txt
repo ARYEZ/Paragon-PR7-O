@@ -5,7 +5,7 @@ cmake_minimum_required(VERSION 3.24)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "macOS architectures")
 
-project(ParagonX1 VERSION 0.15.0 LANGUAGES C CXX)
+project(ParagonX1 VERSION 0.20.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -29,6 +29,7 @@ juce_add_plugin(ParagonX1
     IS_SYNTH                 TRUE     # an instrument: MIDI in, sound out
     NEEDS_MIDI_INPUT         TRUE
     NEEDS_MIDI_OUTPUT        FALSE
+    NEEDS_CURL               TRUE     # (0.20.0) CHECK FOR UPDATES: HTTPS on Linux through libcurl (JUCE sets JUCE_USE_CURL=1 and links it; Windows uses WinINet)
     IS_MIDI_EFFECT           FALSE
     VST3_CATEGORIES          Instrument Sampler
     COPY_PLUGIN_AFTER_BUILD  FALSE)
@@ -43,35 +44,21 @@ juce_add_binary_data(ParagonX1Fonts
         resources/fonts/Inter-SemiBold.ttf
         resources/fonts/InterDisplay-BlackItalic.ttf)
 
-# 0.5.0: THE ORCHESTRA VIEW's pictures, our own 3D string family rendered in Blender (resources/orchestra/README.md).
+# THE STAGE's picture and its grid (0.8.0, resources/orchestra/README.md) and, 0.19.0, the instrument groups' artwork
+# (resources/orchestra/groups/README.md). (0.5.0-0.18.0's instrument pictures are gone.)
 juce_add_binary_data(ParagonX1Orchestra
     HEADER_NAME OrchestraImages.h
     NAMESPACE   OrchestraImages
     SOURCES
-        resources/orchestra/violin.jpg
-        resources/orchestra/viola.jpg
-        resources/orchestra/cello.jpg
-        resources/orchestra/bass.jpg
-        resources/orchestra/section.jpg
-        resources/orchestra/section-lit.jpg
-        resources/orchestra/trumpet.jpg
-        resources/orchestra/horn.jpg
-        resources/orchestra/trombone.jpg
-        resources/orchestra/tuba.jpg
-        resources/orchestra/brass-section.jpg
-        resources/orchestra/brass-section-lit.jpg
         resources/orchestra/stage.jpg
-        resources/orchestra/flute.jpg
-        resources/orchestra/piccolo.jpg
-        resources/orchestra/oboe.jpg
-        resources/orchestra/englishhorn.jpg
-        resources/orchestra/clarinet.jpg
-        resources/orchestra/bassclarinet.jpg
-        resources/orchestra/bassoon.jpg
-        resources/orchestra/contrabassoon.jpg
-        resources/orchestra/woodwind-section.jpg
-        resources/orchestra/woodwind-section-lit.jpg
-        resources/orchestra/orchestra.json)
+        resources/orchestra/orchestra.json
+        resources/orchestra/groups/strings.jpg
+        resources/orchestra/groups/brass.jpg
+        resources/orchestra/groups/woodwinds.jpg
+        resources/orchestra/groups/percussion.jpg
+        resources/orchestra/groups/keys.jpg
+        resources/orchestra/groups/choir.jpg
+        resources/orchestra/groups/fx.jpg)
 
 target_sources(ParagonX1
     PRIVATE
@@ -82,6 +69,7 @@ target_sources(ParagonX1
         # THE INSTRUMENT (PR7-O 0.1.0): SFZ instruments played by our sampler.
         source/dsp/sampler/Sample.cpp
         source/dsp/sampler/Sfz.cpp
+        source/dsp/sampler/Decent.cpp
         source/dsp/sampler/Section.cpp
         source/dsp/stage/Seating.cpp
         source/library/Library.cpp
@@ -130,7 +118,8 @@ target_sources(ParagonX1
         source/ui/SynthControls.cpp
         source/ui/PedalBody.cpp
         source/ui/InstrumentRack.cpp
-        source/ui/OrchestraView.cpp
+        source/ui/GroupArt.cpp
+        source/ui/InstrumentFace.cpp
         source/ui/StageView.cpp
         source/ui/LibraryBrowser.cpp
         source/ui/SynthDisplays.cpp
@@ -154,14 +143,15 @@ target_sources(ParagonX1
         source/ui/LedDisplay.cpp
         source/ui/MainView.cpp
         source/ui/ParagonLookAndFeel.cpp
-        source/ui/Finish.cpp)
+        source/ui/Finish.cpp
+        source/engine/Updates.cpp             # 0.20.0: CHECK FOR UPDATES (PR7-S 0.299.1's, unchanged)
+        source/ui/UpdatePanel.cpp)
 
 target_include_directories(ParagonX1 PUBLIC source)
 
 target_compile_definitions(ParagonX1
     PUBLIC
         JUCE_WEB_BROWSER=0
-        JUCE_USE_CURL=0
         JUCE_VST3_CAN_REPLACE_VST2=0
         JUCE_USE_MP3AUDIOFORMAT=0)
 

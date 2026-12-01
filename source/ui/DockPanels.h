@@ -5,6 +5,7 @@
 #include "PluginProcessor.h"
 #include "ui/Icons.h"
 #include "ui/SynthControls.h"
+#include "ui/UpdatePanel.h"
 
 // The panels' shared style, and the SETTINGS page.
 
@@ -33,6 +34,9 @@ public:
     int getNumLinkRows() const noexcept { return (int) linkRows.size(); }
     juce::TextButton* getRemoveButton (int row) { return row < (int) linkRows.size() ? linkRows[(size_t) row]->remove.get() : nullptr; }
 
+    // UPDATES (0.20.0): CHECK FOR UPDATES, the once-a-day setting; the answer's panel covers the page while it's open.
+    Updater& getUpdater() noexcept { return *updater; }
+
 private:
     void timerCallback() override;
     void rebuildLinks();
@@ -53,7 +57,8 @@ private:
 
     ParagonX1AudioProcessor& processor;
     juce::TextButton openFolder { "OPEN PRESETS FOLDER" };
-    juce::Rectangle<int> keysArea, soundsArea, rigsArea, aboutArea;
+    juce::Rectangle<int> keysArea, soundsArea, updatesArea, rigsArea, aboutArea;
+    std::unique_ptr<Updater> updater;
     ParamControl channelChoice, namesChoice;
 
     void changeListenerCallback (juce::ChangeBroadcaster*) override { repaint(); }

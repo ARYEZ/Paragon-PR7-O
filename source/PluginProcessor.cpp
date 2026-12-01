@@ -607,7 +607,10 @@ sampler::Sampler::Settings ParagonX1AudioProcessor::getSamplerSettings() const n
     s.tuneCents = param (ParamIDs::instTune);
     s.releaseScale = param (ParamIDs::instRelease);
     s.polyphony = juce::roundToInt (param (ParamIDs::instVoices));
-    s.channel = juce::roundToInt (param (ParamIDs::midiChannel));
+    s.switchBy = juce::roundToInt (param (ParamIDs::artSwitchBy));   // 0.16.0
+    s.switchCC = juce::roundToInt (param (ParamIDs::artSwitchCC));
+    // (by MIDI channel, every channel is heard: each one plays its own articulation)
+    s.channel = s.switchBy == 2 ? 0 : juce::roundToInt (param (ParamIDs::midiChannel));
     s.dynamics = juce::roundToInt (param (ParamIDs::instDynamics)) == 1 ? sampler::Sampler::Dynamics::modWheel
                                                                        : sampler::Sampler::Dynamics::velocity;
     s.autoSustain = isOn (ParamIDs::instAutoSustain);
@@ -660,6 +663,14 @@ void ParagonX1AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
     keyboardMidi.clear();
     keyboardMidi.addEvents (midi, 0, numSamples, 0);
     keyboardState.processNextMidiBuffer (keyboardMidi, 0, numSamples, true);
+    // 0.19.0: the front panel's MOD and EXPR wheels, as controllers 1 and 11 (on the channel listened to: 1 for any).
+    {
+        const auto channel = juce::jlimit (1, 16, juce::roundToInt (param (ParamIDs::midiChannel)) <= 0 ? 1 : juce::roundToInt (param (ParamIDs::midiChannel)));
+        if (const auto v = screenWheel.exchange (-1); v >= 0)
+            keyboardMidi.addEvent (juce::MidiMessage::controllerEvent (channel, 1, v), 0);
+        if (const auto v = screenExpression.exchange (-1); v >= 0)
+            keyboardMidi.addEvent (juce::MidiMessage::controllerEvent (channel, 11, v), 0);
+    }
 
     // Some hosts occasionally send more samples than they promised in prepareToPlay; work through an oversized block
     // in promised-size pieces.
@@ -702,7 +713,8 @@ void ParagonX1AudioProcessor::processChunk (juce::AudioBuffer<float>& buffer, co
     if (partBuffers.getNumSamples() >= numSamples)
     {
         const auto numParts = juce::jlimit (1, stage::maxParts, stagePartCount.load());
-        partBuffers.clear (0, numSamples);
+        for (int c = 0; c < 2 * numParts; ++c)   // (only the parts in use; the stage's pair below, when it runs)
+            partBuffers.clear (c, 0, numSamples);
         sampler::Sampler::PartOutputs outputs;
         std::array<const float*, stage::maxParts> partLeft {}, partRight {};
         outputs.count = numParts;
@@ -723,6 +735,8 @@ void ParagonX1AudioProcessor::processChunk (juce::AudioBuffer<float>& buffer, co
             // crossfades with the parts as they are over 20 ms.
             if (stageMix <= 0.0f)
                 stage.reset();
+            partBuffers.clear (2 * stage::maxParts, 0, numSamples);   // (the stage adds into its pair)
+            partBuffers.clear (2 * stage::maxParts + 1, 0, numSamples);
             auto* stageLeft = partBuffers.getWritePointer (2 * stage::maxParts);
             auto* stageRight = partBuffers.getWritePointer (2 * stage::maxParts + 1);
             stage.process (partLeft, partRight, numParts, stageLeft, stageRight, numSamples, getStageSettings());
@@ -979,7 +993,7 @@ void ParagonX1AudioProcessor::startLoading (const juce::String& file, bool undoS
                 problem = "needs " + needed.joinIntoString (" and ") + ": GET it in the library (LOAD)";
             else if (! source.existsAsFile())
                 problem = "not found: " + file;
-            else if (source.hasFileExtension ("sfz"))
+            else if (source.hasFileExtension ("sfz;dspreset"))   // (0.18.0: Decent Sampler presets read the same way)
             {
                 sampler::sfz::LoadOptions options;
                 options.reuse = reuse;

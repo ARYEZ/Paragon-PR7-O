@@ -83,3 +83,7 @@ python3 process_orchestra.py - <the repo>/resources/orchestra - - $PWD
   whose cups face the camera with neon rims; each key's position (at its top) into the geometry. Our own simplified
   side views at real sizes (the contrabassoon's folds our own simplification). Flute, piccolo, oboe and clarinet at the
   brass's common scale (0.745 m across); the English horn, bass clarinet, bassoon and contrabassoon whole.
+
+**0.19.0:** the instrument pictures (and `strings3d.py`, `brass3d.py`, `woodwinds3d.py`) are gone, in git history; only
+`stage.jpg` and orchestra.json's `stage` grid are used now (`stage3d.py`, `process_orchestra.py`). The INSTRUMENT page shows
+the groups' artwork instead: `groups/README.md`.

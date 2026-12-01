@@ -275,7 +275,7 @@ void ParagonLookAndFeel::drawButtonBackground (juce::Graphics& g, juce::Button& 
 
     const auto bounds = button.getLocalBounds().toFloat().reduced (0.5f);
     auto fill = juce::Colour (0xff1c1c20);
-    if (down)
+    if (down || button.getProperties()[litProperty])
         fill = ParagonColours::accentDim;
     else if (highlighted)
         fill = fill.brighter (0.1f);
