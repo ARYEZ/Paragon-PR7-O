@@ -128,7 +128,7 @@ TEST_CASE ("The window opens on the INSTRUMENT page; FX, PRESETS and SETTINGS co
     Window w;
     auto* keyboard = inside<juce::MidiKeyboardComponent> (*w.view);
     REQUIRE (keyboard != nullptr);
-    CHECK (keyboard->isVisible());   // shown when the window opens
+    CHECK_FALSE (keyboard->isVisible());   // hidden when the window opens (0.21.0)
     CHECK (keyboard->getRangeStart() == 21);
     CHECK (keyboard->getRangeEnd() == 108);
     CHECK (w.view->getPage() == MainView::Page::instrument);
@@ -157,7 +157,7 @@ TEST_CASE ("The window opens on the INSTRUMENT page; FX, PRESETS and SETTINGS co
         INFO (tab);
         w.view->showPage (page);
         CHECK_FALSE (w.view->getInstrumentPage().isVisible());
-        CHECK (keyboard->isVisible());
+        CHECK_FALSE (keyboard->isVisible());   // (as it was: a page doesn't show or hide it)
         CHECK (tabs[(size_t) tab]->getToggleState());
         checkLayout (*w.view, "page");
     }
@@ -166,42 +166,50 @@ TEST_CASE ("The window opens on the INSTRUMENT page; FX, PRESETS and SETTINGS co
     CHECK (w.view->getInstrumentPage().isVisible());
 }
 
-TEST_CASE ("SHOW / HIDE KEYBOARD: the window opens with the keyboard; hidden, it's shorter", "[ui]")
+TEST_CASE ("SHOW / HIDE KEYBOARD 0.21.0: the window opens hidden at PR7-K's 16:9 size; the pages take the keyboard's place", "[ui]")
 {
     ParagonX1AudioProcessor processor;
     std::unique_ptr<juce::AudioProcessorEditor> editor (processor.createEditor());
     auto* view = dynamic_cast<MainView*> (editor->getChildComponent (0));
     REQUIRE (view != nullptr);
-    CHECK (view->isKeyboardShown());
+    CHECK_FALSE (view->isKeyboardShown());
+    CHECK_FALSE (view->getKeyboard().isVisible());
     CHECK (view->getHeight() == MainView::height);
     const auto width = editor->getWidth();
     CHECK (std::abs (editor->getHeight() - width * 900 / MainView::width) <= 1);
+    // PR7-K's opening sizes: 1824 x 1026 at most, the 16:9 that fits above a 1080p taskbar, 960 x 540 at least.
+    CHECK (ParagonX1AudioProcessorEditor::openingSize ({ 0, 0, 3840, 2100 }) == juce::Point<int> (1824, 1026));
+    CHECK (ParagonX1AudioProcessorEditor::openingSize ({ 0, 0, 1920, 1040 }) == juce::Point<int> (1706, 959));
+    CHECK (ParagonX1AudioProcessorEditor::openingSize ({ 0, 0, 800, 500 }) == juce::Point<int> (960, 540));
 
     juce::TextButton* button = nullptr;
     std::vector<juce::TextButton*> buttons;
     findAll (*view, buttons);
     for (auto* b : buttons)
-        if (b->getButtonText() == "HIDE\nKEYBOARD")
+        if (b->getButtonText() == "SHOW\nKEYBOARD")
             button = b;
     REQUIRE (button != nullptr);
     CHECK (button->isVisible());
     CHECK (button->getX() > 1480);
-
-    button->onClick();
-    CHECK_FALSE (view->isKeyboardShown());
-    CHECK_FALSE (view->getKeyboard().isVisible());
-    CHECK (button->getButtonText() == "SHOW\nKEYBOARD");
-    CHECK (view->getHeight() == MainView::heightFor (false));
-    CHECK (MainView::heightFor (false) == 752);
-    CHECK (editor->getWidth() == width);
-    CHECK (std::abs (editor->getHeight() - width * 752 / MainView::width) <= 1);
+    CHECK (button->getBottom() > 850);   // (at the foot of the taller OUTPUT strip)
+    const auto tallPages = view->getInstrumentPage().getHeight();
+    CHECK (tallPages == 672 + MainView::stripHeight);
     checkLayout (*view, "hidden");
-    CHECK (button->getBottom() <= view->getHeight());
 
     button->onClick();
+    CHECK (view->isKeyboardShown());
     CHECK (view->getKeyboard().isVisible());
-    CHECK (view->getHeight() == MainView::height);
+    CHECK (button->getButtonText() == "HIDE\nKEYBOARD");
+    CHECK (view->getHeight() == MainView::height);   // the window doesn't change
+    CHECK (editor->getWidth() == width);
+    CHECK (std::abs (editor->getHeight() - width * 900 / MainView::width) <= 1);
+    CHECK (view->getInstrumentPage().getHeight() == 672);
+    CHECK (button->getBottom() <= view->getKeyboard().getY());
     checkLayout (*view, "shown");
+
+    button->onClick();
+    CHECK_FALSE (view->getKeyboard().isVisible());
+    CHECK (view->getInstrumentPage().getHeight() == tallPages);
 }
 
 TEST_CASE ("Notes from the keyboard play the instrument; its keys are where it plays", "[ui]")

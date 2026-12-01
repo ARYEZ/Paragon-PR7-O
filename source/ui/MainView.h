@@ -49,11 +49,10 @@ public:
 
     static constexpr int width = 1600;
     static constexpr int height = 900;
-    // SHOW / HIDE KEYBOARD (PR7-D 0.61.0's SHOW / HIDE MIDI TRACK, for the keyboard): hiding it takes its 148 canvas
-    // pixels out, so the canvas, and the window, get shorter. Each window opens with it shown; not saved.
+    // SHOW / HIDE KEYBOARD (PR7-D 0.61.0's SHOW / HIDE MIDI TRACK, for the keyboard). 0.21.0 (the owner: "set hide
+    // keyboard as default" and the window PR7-K's size): each window opens with it hidden (not saved), and the canvas
+    // stays 1600 x 900 either way: hidden, its 148 canvas pixels go to the pages and the OUTPUT strip.
     static constexpr int stripHeight = 148;
-    static constexpr int heightFor (bool tall) { return tall ? height : height - stripHeight; }
-    std::function<void()> onHeightChanged;   // told after the view has its new height (the editor resizes the window)
     bool isKeyboardShown() const noexcept { return keyboardShown; }
     void setKeyboardShown (bool shown);
 
@@ -117,7 +116,7 @@ private:
     juce::TextButton keyboardButton { "HIDE\nKEYBOARD" };
     juce::TextButton rackButton { "SHOW\nRACK" };   // 0.19.0: the INSTRUMENT page's front panel or its rack
     void applyRackShown();
-    bool keyboardShown = true;
+    bool keyboardShown = false;
     ProgressBox progressBox;   // over everything while a long load runs
     double loadingSince = -1.0;
     Page page = Page::instrument;

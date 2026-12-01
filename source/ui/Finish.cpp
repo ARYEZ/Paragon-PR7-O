@@ -24,13 +24,15 @@ namespace Finish
             {
                 // Read once, the first time anything is drawn.
                 juce::PropertiesFile file (settingsOptions());
-                const auto saved = file.getIntValue (settingKey, 0);
-                type = saved == (int) Type::pearlBlack || saved == (int) Type::pearlWhiteNeon ? (Type) saved : Type::pearlWhite;
+                // 0.21.0 (the owner: the black finish "as the default for the faceplate"): pearl black until someone
+                // chooses another, as PR7-K starts. A finish already chosen is kept.
+                const auto saved = file.getIntValue (settingKey, (int) Type::pearlBlack);
+                type = saved == (int) Type::pearlWhite || saved == (int) Type::pearlWhiteNeon ? (Type) saved : Type::pearlBlack;
                 const auto machineSaved = file.getIntValue (machineKey, (int) Type::pearlBlack);
                 machine = machineSaved >= 0 && machineSaved <= (int) Type::pearlWhiteNeon ? (Type) machineSaved : Type::pearlBlack;
             }
 
-            Type type = Type::pearlWhite, machine = Type::pearlBlack;
+            Type type = Type::pearlBlack, machine = Type::pearlBlack;
             std::optional<Type> painting;   // a component's own finish while it and its controls paint
             juce::ChangeBroadcaster broadcaster;
         };

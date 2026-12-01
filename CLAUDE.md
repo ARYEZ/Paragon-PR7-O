@@ -616,6 +616,17 @@ tools, which need the owner's riffs)
   (PAGE=settings). Tests `tests/UpdateTests.cpp`; `[.updates-live]` (hidden) really asks GitHub and downloads the
   newest zip: passed here. Not checked: the swap inside a real DAW on Windows.
 
+## Next release (unreleased): PR7-K's window, keyboard hidden, pearl black (the owner: "set the obsidian finish ... as the default for the faceplate ... set hide keyboard as default ... open at the exact same default size as the PR7-K")
+
+- No family plug-in has a finish called "obsidian" (PR7-K 1.1.0 and PR7-O: Pearl White / Pearl Black / Pearl White +
+  Neon); read as PR7-K's default, **Pearl Black**: `Finish.cpp`'s default when nothing is saved (PR7-O has no finish
+  chooser in its UI, so every PR7-O now opens black; only snapshots call `Finish::set`).
+- **The canvas is always 1600 x 900** (`MainView::heightFor` and `onHeightChanged` gone): each window opens with the
+  keyboard hidden, and its 148 px go to the pages and the OUTPUT strip (`resized`: `grow`); SHOW KEYBOARD takes them
+  back. The editor is PR7-K's (fixed 16:9, `openingSize` identical: up to 1824 x 1026, 1706 x 959 on 1080p; PR7-G's
+  `fitToView` / `widthToFit` gone). Every page checked at 820 tall (FX centres its units). Snapshot
+  `PARAGON_SNAPSHOT_KEYBOARD=1` shows the keyboard (it was `=0` to hide it).
+
 ## The plan (`PR7-O PLAN.md`), next
 
 Sections are split only (0.4.0; layered was offered too: not asked for). Next in the order told to the owner:

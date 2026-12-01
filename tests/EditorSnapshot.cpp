@@ -37,7 +37,7 @@
 //   PARAGON_SNAPSHOT_NOTES=1         and a C major chord (C2 G2 E3 C4) held on the keyboard, sounding (0.12.0: or
 //                                    a list of MIDI notes, "67,72")
 //   PARAGON_SNAPSHOT_LOADING=1       the instrument page while an instrument loads, its progress box 62% done
-//   PARAGON_SNAPSHOT_KEYBOARD=0      the keyboard hidden (the shorter window)
+//   PARAGON_SNAPSHOT_KEYBOARD=1      0.21.0: the keyboard shown (each window opens with it hidden; =0 hidden)
 //   PARAGON_SNAPSHOT_PRESET=name     that factory preset loaded
 //   PARAGON_SNAPSHOT_PARAMS=id=value,...   parameters set (real units)
 //   PARAGON_SNAPSHOT_FINISH=0|1|2    the plugin's finish (pearl white, pearl black, pearl white + neon; not saved)
@@ -431,8 +431,8 @@ TEST_CASE ("Render the editor to a PNG", "[.][snapshot]")
         view->getProgressBox().show ({ "LOADING THE INSTRUMENT", [] { return 0.62; }, [] {} });
 
     const auto width = juce::jmax (960, juce::SystemStats::getEnvironmentVariable ("PARAGON_SNAPSHOT_WIDTH", "1600").getIntValue());
-    if (env ("PARAGON_SNAPSHOT_KEYBOARD") == "0")
-        view->setKeyboardShown (false);
+    if (env ("PARAGON_SNAPSHOT_KEYBOARD") == "1")
+        view->setKeyboardShown (true);
     editor->setSize (width, width * view->getHeight() / MainView::width);
     // The keyboard and the region map read what's sounding on their timers.
     for (int i = 0; i < 3; ++i)
