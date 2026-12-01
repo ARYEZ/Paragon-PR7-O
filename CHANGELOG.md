@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.21.0
+
+**PR7-O opens like PR7-K now** (you: "set the obsidian finish ... as the default for the faceplate ... set hide
+keyboard as default and can it open at the exact same default size as the PR7-K").
+
+- **Black faceplate by default.** PR7-O starts in Pearl Black, the finish PR7-K starts in. (No PR7 has a finish
+  called "obsidian": PR7-K's black is the one meant.)
+- **The keyboard is hidden when the window opens.** SHOW KEYBOARD (under OUTPUT) brings it back.
+- **The window opens at PR7-K's size and keeps PR7-K's shape**: up to 1824 x 1026, about 1706 x 959 on a 1080p screen,
+  always 16:9. Before, PR7-O opened at the same width but got shorter with the keyboard hidden. Now the window stays
+  the same size either way: with the keyboard hidden, the pages and the OUTPUT meter are taller and fill its place;
+  SHOW KEYBOARD makes room for it without resizing the window.
+
 ## 0.20.0
 
 **CHECK FOR UPDATES** on the SETTINGS page (you asked for it in every PR7 plug-in, as the studio got it in PR7-S

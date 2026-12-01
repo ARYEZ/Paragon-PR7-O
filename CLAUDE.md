@@ -616,7 +616,7 @@ tools, which need the owner's riffs)
   (PAGE=settings). Tests `tests/UpdateTests.cpp`; `[.updates-live]` (hidden) really asks GitHub and downloads the
   newest zip: passed here. Not checked: the swap inside a real DAW on Windows.
 
-## Next release (unreleased): PR7-K's window, keyboard hidden, pearl black (the owner: "set the obsidian finish ... as the default for the faceplate ... set hide keyboard as default ... open at the exact same default size as the PR7-K")
+## 0.21.0: PR7-K's window, keyboard hidden, pearl black (the owner: "set the obsidian finish ... as the default for the faceplate ... set hide keyboard as default ... open at the exact same default size as the PR7-K")
 
 - No family plug-in has a finish called "obsidian" (PR7-K 1.1.0 and PR7-O: Pearl White / Pearl Black / Pearl White +
   Neon); read as PR7-K's default, **Pearl Black**: `Finish.cpp`'s default when nothing is saved (PR7-O has no finish
