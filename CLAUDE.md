@@ -567,7 +567,7 @@ tools, which need the owner's riffs)
   the section peaks +10 dBFS at the wheel's top (DS starts it there). Demo WAVs. Not checked: listening; `.dslibrary`
   (zipped) packages; other DS libraries' bindings (keyswitch buttons...).
 
-## 0.19.0 (unreleased): THE FRONT PANEL and the groups' artwork (the owner: "mimic what we did with the synthesizer and use artwork for each of the instrument groups"; "completely mimic the faceplate of the pr7k"; "Drop the current instrument pictures entirely"; after the mock-ups: "Build it")
+## 0.19.0: THE FRONT PANEL and the groups' artwork (the owner: "mimic what we did with the synthesizer and use artwork for each of the instrument groups"; "completely mimic the faceplate of the pr7k"; "Drop the current instrument pictures entirely"; after the mock-ups: "Build it")
 
 - **`ui/InstrumentFace.*`** (PR7-K's SynthFace laid out the same, 1476 x 372 units on top): `PedalBody::paintBadge`
   ("ORCHESTRA INSTRUMENT": every PR7's badge, the owner: "one constant across all plugins"), the LCD (`Screen` slot ·

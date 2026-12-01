@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.19.0
+
+**A new INSTRUMENT page: PR7-K's front panel, with artwork for each instrument group** (you: "mimic what we did with
+the synthesizer and use artwork for each of the instrument groups", "completely mimic the faceplate of the pr7k",
+"Drop the current instrument pictures entirely"; after the mock-ups: "Build it").
+
+- **The front panel**, laid out as PR7-K's: the PR7 badge (the same in every PR7), a screen with the preset's slot,
+  the instrument's group, its name and its notes scrolling (click it for PRESETS), PRESET up / down keys, MOD and
+  EXPR wheels (controllers 1 and 11), and the knobs you reach for most: LEVEL, PAN; MIC, ROOM, DECAY (the stage);
+  RELEASE, GLIDE.
+- **Artwork for each group** under it: STRINGS, BRASS, WOODWINDS, PERCUSSION, KEYS & HARP, CHOIR, FX & HITS, each
+  in its own neon lettering and scene (our own designs). It shows the group of whatever is loaded; a section shows the
+  group most of its parts are in. STAGE and REGIONS are a click away, as before.
+- **SHOW RACK** (above SHOW KEYBOARD) brings back the full rack with every control: LOAD, SECTION, articulations,
+  routing, the stage and the ensemble. Nothing was taken away.
+- The old instrument drawings (violins, brass, woodwinds with their notes lit) are gone.
+
 ## 0.18.0
 
 **Decent Sampler instruments load in PR7-O** (you: "can we load decent sampler instruments in our pr7-0?", then "Go
