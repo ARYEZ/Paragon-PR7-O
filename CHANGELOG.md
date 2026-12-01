@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.21.1
+
+**A dot on the SETTINGS tab when an update is waiting** (you: "Add the dot").
+
+- The daily check (CHECK FOR UPDATES, once a day when PR7-O's window opens) lights its key on the SETTINGS page, which
+  you'd only see if you went there. Now a small neon dot also shows on the **SETTINGS tab** at the top of the window,
+  on every page, while a newer version is waiting.
+- It goes away once you open SETTINGS (the lit UPDATE READY key is then in front of you), and comes back only if a
+  later check finds an even newer version. It never downloads anything by itself.
+
 ## 0.21.0
 
 **PR7-O opens like PR7-K now** (you: "set the obsidian finish ... as the default for the faceplate ... set hide

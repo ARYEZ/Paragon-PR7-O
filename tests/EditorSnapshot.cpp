@@ -374,6 +374,7 @@ TEST_CASE ("Render the editor to a PNG", "[.][snapshot]")
         updater.currentVersion = "0.19.0";
         const auto answer = paragon::updates::answerFrom (source, paragon::updates::parseReleases (json, error));
         updater.showAnswer (answer, updates == "lit");
+        view->refreshUpdateDot();   // (0.21.1: the SETTINGS tab's dot, with PAGE other than settings)
         auto& panel = updater.getPanel();
         if (updates == "downloading")
             panel.showDownloading ("Downloading " + answer.asset->name + " (7.1 MB)", [] { return 0.42; });
