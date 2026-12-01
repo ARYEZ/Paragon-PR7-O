@@ -99,6 +99,7 @@ public:
     bool applyDefaultRigIfPending();
     juce::File defaultRigFile() const;
     bool isRigModified() const noexcept { return rigModified.load(); }
+    bool rackShownInWindow = false;   // 0.19.0: SHOW RACK, kept while the plugin is open (not saved)
     juce::ChangeBroadcaster rigBroadcaster;   // the preset list or current preset changed
 
     //==========================================================================
@@ -157,6 +158,12 @@ public:
 
     // The keyboard on the INSTRUMENT page plays into this, with the DAW's MIDI.
     juce::MidiKeyboardState& getKeyboardState() noexcept { return keyboardState; }
+    // 0.19.0, the front panel's wheels: MOD sends controller 1, EXPR controller 11 (0-1; at the next block), and where
+    // the instrument's wheel and expression are now (the keyboard's own moving them too).
+    void setScreenModWheel (float v) noexcept { screenWheel = juce::jlimit (0, 127, juce::roundToInt (v * 127.0f)); }
+    void setScreenExpression (float v) noexcept { screenExpression = juce::jlimit (0, 127, juce::roundToInt (v * 127.0f)); }
+    float getModWheelPosition() const noexcept { return sampler.getModWheel(); }
+    float getExpressionPosition() const noexcept { return sampler.getExpression(); }
 
     //==========================================================================
     // MIDI LEARN (PR7-K's stage 4f): controllers linked to knobs. A knob asks to learn; the next controller moved is
@@ -323,6 +330,7 @@ private:
 
     juce::AudioProcessorValueTreeState parameters;
     juce::MidiKeyboardState keyboardState;
+    std::atomic<int> screenWheel { -1 }, screenExpression { -1 };   // 0.19.0: the panel's wheels, waiting for a block
     juce::MidiBuffer keyboardMidi;   // the DAW's MIDI plus the keyboard's, per block
     void retireOldData();
 

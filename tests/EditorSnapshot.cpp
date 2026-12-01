@@ -44,6 +44,7 @@
 //                                    and bus A too; PARAGON_SNAPSHOT_FX=eq|dominion|comp|limiter|sends|delay|reverb|modfx|
 //                                    mod|mod2|lofi|inserts|insdrive|insglitch|insmod|inslofi: that view, the inserts' on bus
 //                                    PARAGON_SNAPSHOT_BUS=1-4; PARAGON_SNAPSHOT_MATCH=1 with FX=eq: EQ Match open)
+//   PARAGON_SNAPSHOT_SHOWRACK=1      the INSTRUMENT page's rack instead of its front panel (0.19.0)
 //   PARAGON_SNAPSHOT_MIDI=1          demo MIDI links and a knob learning (with PAGE=settings: the links list)
 namespace
 {
@@ -172,6 +173,7 @@ TEST_CASE ("Render the editor to a PNG", "[.][snapshot]")
 
     if (const auto f = env ("PARAGON_SNAPSHOT_FINISH"); f.isNotEmpty())
         Finish::set ((Finish::Type) juce::jlimit (0, 2, f.getIntValue()), false);
+    processor.rackShownInWindow = env ("PARAGON_SNAPSHOT_SHOWRACK") == "1";   // 0.19.0
     std::unique_ptr<juce::AudioProcessorEditor> editor (processor.createEditor());
     auto* view = dynamic_cast<MainView*> (editor->getChildComponent (0));
     REQUIRE (view != nullptr);
@@ -390,6 +392,9 @@ TEST_CASE ("Render the editor to a PNG", "[.][snapshot]")
     }
     if (env ("PARAGON_SNAPSHOT_SWITCHES") == "1")   // (0.14.0: after STAGE, so the stage picture shows with it)
         view->getInstrumentPage().getRack().setPage (InstrumentRack::Page::articulations);
+
+    view->getInstrumentPage().refresh();
+    view->getInstrumentPage().getGroupArt().finishFadeForTest();   // (0.19.0: the artwork shown, not fading in)
 
     // PARAGON_SNAPSHOT_LOADING=1: an instrument loading, the progress box over the page.
     if (env ("PARAGON_SNAPSHOT_LOADING") == "1")

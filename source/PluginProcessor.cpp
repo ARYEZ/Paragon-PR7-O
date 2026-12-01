@@ -663,6 +663,14 @@ void ParagonX1AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
     keyboardMidi.clear();
     keyboardMidi.addEvents (midi, 0, numSamples, 0);
     keyboardState.processNextMidiBuffer (keyboardMidi, 0, numSamples, true);
+    // 0.19.0: the front panel's MOD and EXPR wheels, as controllers 1 and 11 (on the channel listened to: 1 for any).
+    {
+        const auto channel = juce::jlimit (1, 16, juce::roundToInt (param (ParamIDs::midiChannel)) <= 0 ? 1 : juce::roundToInt (param (ParamIDs::midiChannel)));
+        if (const auto v = screenWheel.exchange (-1); v >= 0)
+            keyboardMidi.addEvent (juce::MidiMessage::controllerEvent (channel, 1, v), 0);
+        if (const auto v = screenExpression.exchange (-1); v >= 0)
+            keyboardMidi.addEvent (juce::MidiMessage::controllerEvent (channel, 11, v), 0);
+    }
 
     // Some hosts occasionally send more samples than they promised in prepareToPlay; work through an oversized block
     // in promised-size pieces.

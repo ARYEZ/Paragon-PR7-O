@@ -43,35 +43,21 @@ juce_add_binary_data(ParagonX1Fonts
         resources/fonts/Inter-SemiBold.ttf
         resources/fonts/InterDisplay-BlackItalic.ttf)
 
-# 0.5.0: THE ORCHESTRA VIEW's pictures, our own 3D string family rendered in Blender (resources/orchestra/README.md).
+# THE STAGE's picture and its grid (0.8.0, resources/orchestra/README.md) and, 0.19.0, the instrument groups' artwork
+# (resources/orchestra/groups/README.md). (0.5.0-0.18.0's instrument pictures are gone.)
 juce_add_binary_data(ParagonX1Orchestra
     HEADER_NAME OrchestraImages.h
     NAMESPACE   OrchestraImages
     SOURCES
-        resources/orchestra/violin.jpg
-        resources/orchestra/viola.jpg
-        resources/orchestra/cello.jpg
-        resources/orchestra/bass.jpg
-        resources/orchestra/section.jpg
-        resources/orchestra/section-lit.jpg
-        resources/orchestra/trumpet.jpg
-        resources/orchestra/horn.jpg
-        resources/orchestra/trombone.jpg
-        resources/orchestra/tuba.jpg
-        resources/orchestra/brass-section.jpg
-        resources/orchestra/brass-section-lit.jpg
         resources/orchestra/stage.jpg
-        resources/orchestra/flute.jpg
-        resources/orchestra/piccolo.jpg
-        resources/orchestra/oboe.jpg
-        resources/orchestra/englishhorn.jpg
-        resources/orchestra/clarinet.jpg
-        resources/orchestra/bassclarinet.jpg
-        resources/orchestra/bassoon.jpg
-        resources/orchestra/contrabassoon.jpg
-        resources/orchestra/woodwind-section.jpg
-        resources/orchestra/woodwind-section-lit.jpg
-        resources/orchestra/orchestra.json)
+        resources/orchestra/orchestra.json
+        resources/orchestra/groups/strings.jpg
+        resources/orchestra/groups/brass.jpg
+        resources/orchestra/groups/woodwinds.jpg
+        resources/orchestra/groups/percussion.jpg
+        resources/orchestra/groups/keys.jpg
+        resources/orchestra/groups/choir.jpg
+        resources/orchestra/groups/fx.jpg)
 
 target_sources(ParagonX1
     PRIVATE
@@ -131,7 +117,8 @@ target_sources(ParagonX1
         source/ui/SynthControls.cpp
         source/ui/PedalBody.cpp
         source/ui/InstrumentRack.cpp
-        source/ui/OrchestraView.cpp
+        source/ui/GroupArt.cpp
+        source/ui/InstrumentFace.cpp
         source/ui/StageView.cpp
         source/ui/LibraryBrowser.cpp
         source/ui/SynthDisplays.cpp

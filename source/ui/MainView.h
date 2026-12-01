@@ -115,6 +115,8 @@ private:
     RigBrowser rigBrowser;
     SettingsPage settingsPage;
     juce::TextButton keyboardButton { "HIDE\nKEYBOARD" };
+    juce::TextButton rackButton { "SHOW\nRACK" };   // 0.19.0: the INSTRUMENT page's front panel or its rack
+    void applyRackShown();
     bool keyboardShown = true;
     ProgressBox progressBox;   // over everything while a long load runs
     double loadingSince = -1.0;

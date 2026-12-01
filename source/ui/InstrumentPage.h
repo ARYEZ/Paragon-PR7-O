@@ -4,7 +4,8 @@
 
 #include "PluginProcessor.h"
 #include "ui/InstrumentRack.h"
-#include "ui/OrchestraView.h"
+#include "ui/GroupArt.h"
+#include "ui/InstrumentFace.h"
 #include "ui/StageView.h"
 #include "ui/LibraryBrowser.h"
 #include "ui/SynthControls.h"
@@ -105,10 +106,16 @@ public:
     juce::TextButton& getClearButton() noexcept { return rack.clearKey; }
     juce::TextButton& getNewSectionButton() noexcept { return rack.sectionKey; }
     // 0.5.0: the rack, the picture, and which the panel shows (the picture when there's one, unless REGIONS is chosen).
+    // 0.19.0: the picture is the group's artwork (GroupArt; ARTWORK), on the front panel's panel or under the rack.
     InstrumentRack& getRack() noexcept { return rack; }
-    OrchestraView& getOrchestraView() noexcept { return picture; }
-    bool isShowingPicture() const noexcept { return picture.isVisible(); }
+    GroupArt& getGroupArt() noexcept { return art; }
+    bool isShowingPicture() const noexcept { return art.isVisible(); }
     void chooseRegions (bool regions);
+    // 0.19.0, THE FRONT PANEL (InstrumentFace, PR7-K's): shown unless SHOW RACK swaps the rack in (MainView's button).
+    InstrumentFace& getFace() noexcept { return face; }
+    void setRackShown (bool shown);
+    bool isRackShown() const noexcept { return rackShown; }
+    std::function<void()> onShowPresets;   // the face's screen clicked
     // 0.8.0: the panel's STAGE view (each part's seat on our stage), between INSTRUMENT and REGIONS.
     StageView& getStageView() noexcept { return stageView; }
     // 0.11.0: THE LIBRARY BROWSER, opened by LOAD over the page below the rack.
@@ -133,12 +140,15 @@ private:
 
     ParagonX1AudioProcessor& processor;
     InstrumentRack rack;
+    InstrumentFace face;
+    struct Backdrop final : juce::Component { void paint (juce::Graphics&) override; } backdrop;   // the panel behind STAGE / REGIONS on the face
+    bool rackShown = false;
     juce::TextEditor info;
     RegionMap map;
-    OrchestraView picture;
+    GroupArt art;
     StageView stageView;
     LibraryBrowser browser;
-    juce::TextButton showPicture { "INSTRUMENT" }, showStage { "STAGE" }, showRegions { "REGIONS" };
+    juce::TextButton showPicture { "ARTWORK" }, showStage { "STAGE" }, showRegions { "REGIONS" };
     bool regionsChosen = false, stageChosen = false;
     std::vector<std::unique_ptr<ParamControl>> playControls, sendControls, stageControls, ensembleControls;   // the rack's knobs
     std::unique_ptr<ParamControl> dynamicsMenu, insertMenu, roomMenu, doubleMenu;                             // the rack's menus
@@ -152,7 +162,8 @@ private:
     std::unique_ptr<juce::ParameterAttachment> legatoAttachment;
     void showRackPage();
     void showView();       // the picture or the region map
-    void updateScreen();   // the rack's screen, from the instrument now
+    void updateScreen();   // the rack's screen and the face's, from the instrument and the preset now
+    juce::Rectangle<int> panelArea() const;   // where ARTWORK / STAGE / REGIONS go
     void paintOverChildren (juce::Graphics&) override;
     std::vector<std::unique_ptr<juce::TextButton>> articulationButtons;
     int shownSwitch = -1, shownOctave = -1;

@@ -126,6 +126,15 @@ MainView::MainView (ParagonX1AudioProcessor& processorToShow)
     keyboardButton.getProperties().set (ParagonLookAndFeel::textSizeProperty, 12.0);
     addAndMakeVisible (keyboardButton);
 
+    // 0.19.0: SHOW / HIDE RACK over SHOW KEYBOARD (PR7-K's): the INSTRUMENT page's front panel or its rack.
+    rackButton.setTooltip ("Shows the rack (every control: LOAD, SECTION, the PLAYING, SWITCHES, ROUTING, STAGE and ENSEMBLE pages) "
+                           "instead of the front panel, or the front panel again.");
+    rackButton.onClick = [this] { audioProcessor.rackShownInWindow = ! audioProcessor.rackShownInWindow; applyRackShown(); };
+    rackButton.getProperties().set (ParagonLookAndFeel::textSizeProperty, 12.0);
+    addAndMakeVisible (rackButton);
+    instrumentPage.onShowPresets = [this] { showPage (Page::presets); };
+    applyRackShown();
+
     audioProcessor.rigBroadcaster.addChangeListener (this);
     refreshRig();
     startTimerHz (5);
@@ -145,12 +154,20 @@ void MainView::showPage (Page newPage)
               : newPage == Page::mixer ? mixerTab : instrumentTab;
     tab.setToggleState (true, juce::dontSendNotification);
     instrumentPage.setVisible (newPage == Page::instrument);
+    rackButton.setVisible (newPage == Page::instrument);
     fxPage.setVisible (newPage == Page::fx);
     mixerPage.setVisible (newPage == Page::mixer);
     rigBrowser.setVisible (newPage == Page::presets);
     settingsPage.setVisible (newPage == Page::settings);
     if (progressBox.isVisible())
         progressBox.toFront (false);
+}
+
+void MainView::applyRackShown()
+{
+    const auto shown = audioProcessor.rackShownInWindow;
+    rackButton.setButtonText (shown ? "HIDE\nRACK" : "SHOW\nRACK");
+    instrumentPage.setRackShown (shown);
 }
 
 void MainView::setKeyboardShown (bool shown)
@@ -343,7 +360,9 @@ void MainView::resized()
     settingsButton.setBounds (mock (1611, 14, 1649, 50));
 
     // SHOW / HIDE KEYBOARD at the OUTPUT strip's foot, the strip shortened over it.
-    outputColumn.setBounds (outputArea.withTrimmedBottom (48));
+    // 0.19.0: SHOW / HIDE RACK over it.
+    outputColumn.setBounds (outputArea.withTrimmedBottom (48 + 46));
+    rackButton.setBounds (outputArea.withTrimmedTop (outputArea.getHeight() - 42 - 46).withHeight (42).reduced (2, 0));
     keyboardButton.setBounds (outputArea.withTrimmedTop (outputArea.getHeight() - 42).reduced (2, 0));
 
     keyboard.setBounds (stripArea.reduced (8, 6));

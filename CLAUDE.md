@@ -567,6 +567,32 @@ tools, which need the owner's riffs)
   the section peaks +10 dBFS at the wheel's top (DS starts it there). Demo WAVs. Not checked: listening; `.dslibrary`
   (zipped) packages; other DS libraries' bindings (keyswitch buttons...).
 
+## 0.19.0 (unreleased): THE FRONT PANEL and the groups' artwork (the owner: "mimic what we did with the synthesizer and use artwork for each of the instrument groups"; "completely mimic the faceplate of the pr7k"; "Drop the current instrument pictures entirely"; after the mock-ups: "Build it")
+
+- **`ui/InstrumentFace.*`** (PR7-K's SynthFace laid out the same, 1476 x 372 units on top): `PedalBody::paintBadge`
+  ("ORCHESTRA INSTRUMENT": every PR7's badge, the owner: "one constant across all plugins"), the LCD (`Screen` slot ·
+  group / name / notes scrolling / EDITED; click: PRESETS via `InstrumentPage::onShowPresets`), PRESET up / down
+  (`stepRig`), `FaceWheel`s MOD / EXPR (PR7-K's; the processor injects CC 1 / 11 at sample 0: `setScreenModWheel` /
+  `setScreenExpression`), knobs (`ParamControl::setPedal`, values now printed in `Finish::inkDim`) LEVEL, PAN | MIC,
+  ROOM, DECAY (STAGE, under a 142-unit screen) | RELEASE, GLIDE; under a neon seam the panel (`getPanelArea`) for
+  ARTWORK / STAGE / REGIONS.
+- **`ui/GroupArt.*`**: `orchestra::groupOf (instrument string)` (`library::sectionOf` of the file name and folder; a
+  section: the group with most parts, ties to the first of strings, brass, woodwinds, percussion, keys, choir, other),
+  `groupName` (plain: STRINGS... KEYS & HARP, FX & HITS), `pictureFor` (cached, `inFamily`); `GroupArt` draws it behind
+  rounded glass with a neon edge, a change fading over 0.25 s (`finishFadeForTest`); never cropped at its sides (a
+  taller panel letterboxes in the banners' 170a0e). Nothing loaded: "NO INSTRUMENT". It doesn't respond to playing
+  (the owner's choice). `geometry()` / `inFamily` moved here from OrchestraView (StageView uses them).
+- **Artwork**: `resources/orchestra/groups/*.jpg` (2136 x 428), made by `art.py` (SVG + Google OFL fonts baked in) and
+  `render.js` (Playwright, 1.5x); README there. Brass is a trumpet (the owner: "make it look more like a trumpet").
+- **Gone**: OrchestraView (strings / brass / woodwind pictures, stops, valves, slide, fingerings), their 22 JPEGs and
+  Blender scripts (`strings3d.py`, `brass3d.py`, `woodwinds3d.py`; in git history); orchestra.json keeps its old keys
+  (only `stage` is read).
+- **`InstrumentPage`**: the face by default; SHOW / HIDE RACK (MainView, over SHOW KEYBOARD, only on INSTRUMENT;
+  `processor.rackShownInWindow`, kept while the plugin is open, not saved) swaps in 0.5.0-0.18.0's rack with the
+  panel under it. `panelArea()`, `Backdrop` (DockStyle panel behind STAGE / REGIONS), the browser over the panel.
+  Snapshot `PARAGON_SNAPSHOT_SHOWRACK=1`. Tests: "THE INSTRUMENT page 0.19.0" x2 (groups, every picture's hues, the
+  face's knobs / screen / PRESET keys / SHOW RACK); the colours scan covers every group's artwork.
+
 ## The plan (`PR7-O PLAN.md`), next
 
 Sections are split only (0.4.0; layered was offered too: not asked for). Next in the order told to the owner:
