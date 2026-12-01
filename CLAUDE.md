@@ -627,6 +627,14 @@ tools, which need the owner's riffs)
   `fitToView` / `widthToFit` gone). Every page checked at 820 tall (FX centres its units). Snapshot
   `PARAGON_SNAPSHOT_KEYBOARD=1` shows the keyboard (it was `=0` to hide it).
 
+## 0.21.1: the SETTINGS tab's update dot (the owner: "Add the dot")
+
+- `MainView::refreshUpdateDot` (the 5 Hz timer and `showPage`): shown while `Updater::getWaitingVersion()` (the lit
+  key's version) isn't `updateSeenVersion` (set when SETTINGS is shown, or when a version is found while it is);
+  `paintOverChildren` draws it (`updateDotArea`: the tab's top right, 9 px, glow, through `setFill`). Snapshot
+  `PARAGON_SNAPSHOT_UPDATES=lit` shows it on other pages. Test UiTests "0.21.1: the SETTINGS tab's dot..." (cases and
+  the dot's pixels in family hues).
+
 ## The plan (`PR7-O PLAN.md`), next
 
 Sections are split only (0.4.0; layered was offered too: not asked for). Next in the order told to the owner:

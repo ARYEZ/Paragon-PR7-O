@@ -9,6 +9,7 @@
 #include "library/Library.h"
 #include "dsp/mixer/MixerEffects.h"
 #include "ui/MixerPage.h"
+#include "ui/UpdatePanel.h"
 #include "NoteNames.h"
 #include "ui/InstrumentPage.h"
 
@@ -826,4 +827,84 @@ TEST_CASE ("THE INSTRUMENT page 0.19.0: the front panel by default (PR7-K's), it
     CHECK (page.getGroupArt().getY() >= page.getRack().getBottom());
     page.setRackShown (false);
     CHECK (face.isVisible());
+}
+
+TEST_CASE ("0.21.1: the SETTINGS tab's dot shows while an update waits unseen, and goes once SETTINGS is opened", "[ui][updates]")
+{
+    Window w;
+    auto& updater = w.view->getSettingsPage().getUpdater();
+    updater.currentVersion = "9.0.0";
+    const auto releases = [] (const juce::String& newest)
+    {
+        juce::String error;
+        auto source = pluginUpdates::source();
+        source.currentVersion = "9.0.0";
+        const auto json = "[ { \"tag_name\": \"v" + newest + "\", \"draft\": false, \"prerelease\": false, \"body\": \"news\", "
+                          "\"html_url\": \"a\", \"assets\": [] } ]";
+        return paragon::updates::answerFrom (source, paragon::updates::parseReleases (json, error));
+    };
+    const auto dotPixelsLit = [&w]
+    {
+        // The dot's pixels: bright, in the family's hues (pink 318 through red to orange 42).
+        const auto area = w.view->updateDotArea().getSmallestIntegerContainer();
+        const auto image = w.view->createComponentSnapshot (area, true, 1.0f);
+        int lit = 0;
+        for (int y = 0; y < image.getHeight(); ++y)
+            for (int x = 0; x < image.getWidth(); ++x)
+            {
+                const auto c = image.getPixelAt (x, y);
+                const auto hue = c.getHue() * 360.0f;
+                if (c.getSaturation() > 0.6f && c.getBrightness() > 0.5f)
+                {
+                    CHECK ((hue >= 318.0f || hue <= 42.0f));
+                    ++lit;
+                }
+            }
+        return lit;
+    };
+
+    // Nothing waiting: no dot.
+    w.view->refreshUpdateDot();
+    CHECK_FALSE (w.view->isShowingUpdateDot());
+    const auto plain = dotPixelsLit();
+
+    // The daily check finds a newer one (it only lights SETTINGS' key): the dot shows on every page but SETTINGS.
+    updater.showAnswer (releases ("9.1.0"), true);
+    REQUIRE (updater.isKeyLit());
+    w.view->refreshUpdateDot();
+    CHECK (w.view->isShowingUpdateDot());
+    CHECK (dotPixelsLit() > plain + 20);
+    w.view->showPage (MainView::Page::fx);
+    CHECK (w.view->isShowingUpdateDot());
+
+    // SETTINGS opened: gone, and it stays gone on the other pages while the same update waits.
+    w.view->showPage (MainView::Page::settings);
+    CHECK_FALSE (w.view->isShowingUpdateDot());
+    w.view->showPage (MainView::Page::instrument);
+    w.view->refreshUpdateDot();
+    CHECK_FALSE (w.view->isShowingUpdateDot());
+    CHECK (updater.isKeyLit());   // (the key itself stays lit until they update)
+
+    // A newer one found while the key is still lit: the dot comes back for it.
+    updater.showAnswer (releases ("9.1.5"), true);
+    w.view->refreshUpdateDot();
+    CHECK (w.view->isShowingUpdateDot());
+    w.view->showPage (MainView::Page::settings);
+    CHECK_FALSE (w.view->isShowingUpdateDot());
+    w.view->showPage (MainView::Page::instrument);
+
+    // A newer one found while SETTINGS is open: seen at once, no dot.
+    w.view->showPage (MainView::Page::settings);
+    updater.showAnswer (releases ("9.1.7"), true);
+    w.view->refreshUpdateDot();
+    w.view->showPage (MainView::Page::mixer);
+    CHECK_FALSE (w.view->isShowingUpdateDot());
+
+    // Up to date again, then a newer one found later: the dot comes back.
+    updater.showAnswer (releases ("9.0.0"), true);
+    w.view->refreshUpdateDot();
+    CHECK_FALSE (w.view->isShowingUpdateDot());
+    updater.showAnswer (releases ("9.2.0"), true);
+    w.view->refreshUpdateDot();
+    CHECK (w.view->isShowingUpdateDot());
 }

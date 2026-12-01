@@ -59,6 +59,11 @@ public:
     enum class Page { instrument, fx, presets, settings, mixer };   // (0.15.0: MIXER, shown between INSTRUMENT and FX)
     void showPage (Page);
     Page getPage() const noexcept { return page; }
+    // 0.21.1 (the owner: "add the dot"): a neon dot on the SETTINGS tab while an update is waiting (CHECK FOR UPDATES
+    // lit by the daily check) and SETTINGS hasn't been opened since; gone once it is. The timer keeps it in step.
+    void refreshUpdateDot();
+    bool isShowingUpdateDot() const noexcept { return updateDotShown; }
+    juce::Rectangle<float> updateDotArea() const;
 
     // For snapshots and tests.
     InstrumentPage& getInstrumentPage() noexcept { return instrumentPage; }
@@ -84,6 +89,9 @@ private:
     PaintCache backgroundCache { true };
     void changeListenerCallback (juce::ChangeBroadcaster*) override;
     void timerCallback() override;
+    void paintOverChildren (juce::Graphics&) override;
+    bool updateDotShown = false;
+    juce::String updateWaiting, updateSeenVersion;   // the version the key announces; the one SETTINGS has shown
     void refreshRig();
     void saveRig();
     void applyKeyboardView();

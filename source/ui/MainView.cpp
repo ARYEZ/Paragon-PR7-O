@@ -165,6 +165,9 @@ void MainView::showPage (Page newPage)
     mixerPage.setVisible (newPage == Page::mixer);
     rigBrowser.setVisible (newPage == Page::presets);
     settingsPage.setVisible (newPage == Page::settings);
+    if (newPage == Page::settings)
+        updateSeenVersion = settingsPage.getUpdater().getWaitingVersion();   // (the dot's job is done: the lit key is in front of them)
+    refreshUpdateDot();
     if (progressBox.isVisible())
         progressBox.toFront (false);
 }
@@ -222,6 +225,7 @@ void MainView::checkLongJobs (double nowMs)
 
 void MainView::timerCallback()
 {
+    refreshUpdateDot();
     checkLongJobs (juce::Time::getMillisecondCounterHiRes());
     refreshRig();
     undoButton.setEnabled (audioProcessor.canUndo());
@@ -380,4 +384,40 @@ void MainView::resized()
     rigBrowser.setBounds (pages);
     settingsPage.setBounds (pages);
     progressBox.setCentrePosition (getLocalBounds().getCentre());
+}
+
+//==============================================================================
+void MainView::refreshUpdateDot()
+{
+    // Shown while a version waits that SETTINGS hasn't shown yet (a newer one found later shows it again).
+    const auto waiting = settingsPage.getUpdater().getWaitingVersion();
+    if (waiting != updateWaiting && page == Page::settings)
+        updateSeenVersion = waiting;   // (found while SETTINGS is the page showing: seen at once)
+    updateWaiting = waiting;
+    const auto show = waiting.isNotEmpty() && waiting != updateSeenVersion;
+    if (show != updateDotShown)
+    {
+        updateDotShown = show;
+        repaint (updateDotArea().expanded (6.0f).getSmallestIntegerContainer());
+    }
+}
+
+juce::Rectangle<float> MainView::updateDotArea() const
+{
+    // In the SETTINGS tab's top right corner, clear of its icon and name.
+    const auto tab = settingsTab.getBounds().toFloat();
+    return { tab.getRight() - 17.0f, tab.getY() + 7.0f, 9.0f, 9.0f };
+}
+
+void MainView::paintOverChildren (juce::Graphics& g)
+{
+    if (! updateDotShown)
+        return;
+    const auto dot = updateDotArea();
+    ParagonColours::setFill (g, ParagonColours::accent.withAlpha (0.3f), dot.expanded (4.0f));
+    g.fillEllipse (dot.expanded (4.0f));   // (the glow round it)
+    ParagonColours::setFill (g, ParagonColours::accent, dot);
+    g.fillEllipse (dot);
+    g.setColour (juce::Colours::black.withAlpha (0.6f));
+    g.drawEllipse (dot, 1.0f);
 }

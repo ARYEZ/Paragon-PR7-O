@@ -139,6 +139,8 @@ public:
     bool isShowingPanel() const noexcept { return panel.isVisible(); }
     void hidePanel();
     bool isKeyLit() const noexcept { return keyLit; }
+    // The version waiting (the key lit), else empty: the SETTINGS tab's dot follows it (0.21.1).
+    juce::String getWaitingVersion() const { return keyLit && lastAnswer.has_value() ? lastAnswer->newest : juce::String(); }
     bool isChecking() const noexcept { return checkJob != nullptr; }
     bool isDownloading() const noexcept { return downloadJob != nullptr; }
     juce::String getLastLine() const { return lastLine; }   // under the key: the last check's outcome
