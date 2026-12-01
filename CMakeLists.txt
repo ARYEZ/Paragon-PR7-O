@@ -5,7 +5,7 @@ cmake_minimum_required(VERSION 3.24)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "macOS architectures")
 
-project(ParagonX1 VERSION 0.19.0 LANGUAGES C CXX)
+project(ParagonX1 VERSION 0.20.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -29,6 +29,7 @@ juce_add_plugin(ParagonX1
     IS_SYNTH                 TRUE     # an instrument: MIDI in, sound out
     NEEDS_MIDI_INPUT         TRUE
     NEEDS_MIDI_OUTPUT        FALSE
+    NEEDS_CURL               TRUE     # (0.20.0) CHECK FOR UPDATES: HTTPS on Linux through libcurl (JUCE sets JUCE_USE_CURL=1 and links it; Windows uses WinINet)
     IS_MIDI_EFFECT           FALSE
     VST3_CATEGORIES          Instrument Sampler
     COPY_PLUGIN_AFTER_BUILD  FALSE)
@@ -142,14 +143,15 @@ target_sources(ParagonX1
         source/ui/LedDisplay.cpp
         source/ui/MainView.cpp
         source/ui/ParagonLookAndFeel.cpp
-        source/ui/Finish.cpp)
+        source/ui/Finish.cpp
+        source/engine/Updates.cpp             # 0.20.0: CHECK FOR UPDATES (PR7-S 0.299.1's, unchanged)
+        source/ui/UpdatePanel.cpp)
 
 target_include_directories(ParagonX1 PUBLIC source)
 
 target_compile_definitions(ParagonX1
     PUBLIC
         JUCE_WEB_BROWSER=0
-        JUCE_USE_CURL=0
         JUCE_VST3_CAN_REPLACE_VST2=0
         JUCE_USE_MP3AUDIOFORMAT=0)
 

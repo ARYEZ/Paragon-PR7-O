@@ -79,6 +79,13 @@ SettingsPage::SettingsPage (ParagonX1AudioProcessor& p)
         chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
                               [this] (const juce::FileChooser& c) { if (c.getResult().existsAsFile()) { processor.importMidiLinks (c.getResult()); rebuildLinks(); } });
     };
+    // UPDATES: only a plug-in in a DAW has a settings file and checks quietly (tests and snapshots never reach GitHub).
+    updater = std::make_unique<Updater> (processor.wrapperType != juce::AudioProcessor::wrapperType_Undefined);
+    addAndMakeVisible (updater->getCheckKey());
+    addAndMakeVisible (updater->getAutoToggle());
+    addChildComponent (updater->getPanel());
+    updater->onChanged = [this] { resized(); repaint(); };
+
     linkView.setViewedComponent (&linkList, false);
     linkView.setScrollBarsShown (true, false);
     addAndMakeVisible (linkView);
@@ -139,6 +146,7 @@ void SettingsPage::rebuildLinks()
 SettingsPage::~SettingsPage()
 {
     stopTimer();
+    updater->onChanged = nullptr;
     processor.rigBroadcaster.removeChangeListener (this);
 }
 
@@ -163,6 +171,15 @@ void SettingsPage::paint (juce::Graphics& g)
                                        "download three free ones: VSCO 2 CE (Versilian Studios, CC0), the Sonatina Symphonic "
                                        "Orchestra (Mattias Westlund, Peter Eastman; CC Sampling Plus 1.0) and Virtual Playing "
                                        "Orchestra 3 (Paul Battersby; its sources' licences). Check a library's licence; never locked formats.");
+    section (updatesArea, "UPDATES", "Asks GitHub whether a newer PR7-O is out and shows what's new. UPDATE downloads it; it "
+                                     "replaces this one when you close your DAW.");
+    if (updater->getLastLine().isNotEmpty())
+    {
+        const auto line = updatesArea.reduced (24, 18).withTrimmedTop (156).removeFromTop (20);
+        g.setFont (juce::FontOptions (12.5f, juce::Font::bold));
+        ParagonColours::drawText (g, updater->getLastLine(), line.toFloat(), juce::Justification::centredLeft,
+                                  updater->isKeyLit() ? ParagonColours::accent : ParagonColours::textDim);
+    }
     section (rigsArea, "PRESETS", "Your presets are files in this folder, so you can back them up or share them:\n"
                                   + processor.getRigLibrary().getFolder().getFullPathName());
     section (midiArea, "MIDI LINKS", shownLinks.isEmpty()
@@ -185,6 +202,8 @@ void SettingsPage::resized()
     keysArea = left.removeFromTop (190);
     left.removeFromTop (12);
     soundsArea = left.removeFromTop (170);
+    left.removeFromTop (12);
+    updatesArea = left.removeFromTop (212);
     area.removeFromLeft (12);
     rigsArea = area.removeFromTop (170);
     area.removeFromTop (12);
@@ -211,6 +230,14 @@ void SettingsPage::resized()
     linkList.setSize (juce::jmax (10, midi.getWidth() - linkView.getScrollBarThickness()), (int) linkRows.size() * 26);
     for (size_t i = 0; i < linkRows.size(); ++i)
         linkRows[i]->setBounds (0, (int) i * 26, linkList.getWidth(), 24);
+
+    {
+        auto updates = updatesArea.reduced (24, 18).withTrimmedTop (90);
+        updater->getCheckKey().setBounds (updates.removeFromTop (32).withWidth (220));
+        updates.removeFromTop (6);
+        updater->getAutoToggle().setBounds (updates.removeFromTop (24).withWidth (juce::jmin (420, updates.getWidth())));
+    }
+    updater->getPanel().setBounds (getLocalBounds());
 
     openFolder.setBounds (rigsArea.reduced (24, 18).withTrimmedTop (98).removeFromTop (32).withWidth (220));
 }

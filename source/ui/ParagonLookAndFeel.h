@@ -98,6 +98,9 @@ public:
     // buttons printed on the metal (VOLUME, WAH / FILTER, MORPH / FX). Its
     // outline and text turn red when its toggle state is on.
     static constexpr const char* outlinedButtonProperty = "outlinedButton";
+    // Set this on a plain TextButton to light it (its pressed fill) while set: CHECK FOR UPDATES' "UPDATE READY" (0.20.0,
+    // as PR7-S's).
+    static constexpr const char* litProperty = "lit";
 
     // Set this (to a font size) on a TextButton to draw just its text, no
     // box: the header's rig name and tempo, which sit in framed groups.

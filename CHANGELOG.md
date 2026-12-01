@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.20.0
+
+**CHECK FOR UPDATES** on the SETTINGS page (you asked for it in every PR7 plug-in, as the studio got it in PR7-S
+0.296.0-0.299.1). The work is the studio's own code, copied unchanged; only what's PR7-O's differs.
+
+- **CHECK FOR UPDATES** asks GitHub for PR7-O's releases. It says UP TO DATE, or "0.x.y IS READY" with the notes of
+  every newer version, newest first, and three choices: **UPDATE**, **DOWNLOAD ONLY**, **LATER**.
+- **A quiet check** when PR7-O's window opens, once a day at most (CHECK ONCE A DAY WHEN THE WINDOW OPENS turns it
+  off). It only lights the key: UPDATE READY. Nothing is downloaded without you.
+- **The download** goes into Documents/Paragon/Paragon PR7-O/Updates, with a progress bar and CANCEL. A failed,
+  short or cancelled download is deleted and nothing changes.
+- **UPDATE**: a plug-in can't replace itself while your DAW has it loaded (Windows locks the file), so PR7-O unpacks
+  the zip and starts a small helper that waits for your DAW to close, then copies the new Paragon PR7-O.vst3 over
+  this one. The page says "THE UPDATE INSTALLS WHEN YOU CLOSE <your DAW>". On Windows a small black window waits for
+  it: leave it open. Nothing is restarted: open your DAW again and the next time PR7-O's window opens it says
+  "UPDATED TO 0.x.y" once (or, if the copy didn't happen, where the helper's log is).
+- **If your VST3 folder can't be written** (C:\Program Files\Common Files\VST3 without administrator rights), it
+  says so and opens the unpacked folder, so you can copy Paragon PR7-O.vst3 yourself with your DAW closed.
+- Linux builds now use libcurl for HTTPS (JUCE's web streams); Windows uses its own (WinINet).
+
 ## 0.19.0
 
 **A new INSTRUMENT page: PR7-K's front panel, with artwork for each instrument group** (you: "mimic what we did with

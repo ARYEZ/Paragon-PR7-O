@@ -10,6 +10,7 @@ add_executable(ParagonX1Tests
     StageTests.cpp
     LibraryTests.cpp
     DownloadTests.cpp
+    UpdateTests.cpp
     MixerTests.cpp
     StackSizeTests.cpp
     ParameterIdTests.cpp

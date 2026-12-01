@@ -9,6 +9,7 @@
 #include "dsp/effects/Reverb.h"
 #include "rigs/FactoryRigs.h"
 #include "ui/Finish.h"
+#include "ui/UpdatePanel.h"
 #include "ui/ParagonLookAndFeel.h"
 
 // Hidden test (the "[.]" tag): renders the editor to a PNG for reviewing the UI without a DAW. Run with:
@@ -45,6 +46,8 @@
 //                                    mod|mod2|lofi|inserts|insdrive|insglitch|insmod|inslofi: that view, the inserts' on bus
 //                                    PARAGON_SNAPSHOT_BUS=1-4; PARAGON_SNAPSHOT_MATCH=1 with FX=eq: EQ Match open)
 //   PARAGON_SNAPSHOT_SHOWRACK=1      the INSTRUMENT page's rack instead of its front panel (0.19.0)
+//   PARAGON_SNAPSHOT_UPDATES=lit|ready|downloading|waiting|notwritable|installed   with PAGE=settings: CHECK FOR UPDATES
+//                                    (0.20.0) with a made-up answer (0.21.0 out), no network
 //   PARAGON_SNAPSHOT_MIDI=1          demo MIDI links and a knob learning (with PAGE=settings: the links list)
 namespace
 {
@@ -355,6 +358,33 @@ TEST_CASE ("Render the editor to a PNG", "[.][snapshot]")
         view->showPage (MainView::Page::presets);
     if (page == "settings")
         view->showPage (MainView::Page::settings);
+    if (const auto updates = env ("PARAGON_SNAPSHOT_UPDATES"); updates.isNotEmpty())
+    {
+        auto& updater = view->getSettingsPage().getUpdater();
+        const auto json = R"([
+          { "tag_name": "v0.21.0", "name": "Paragon PR7-O v0.21.0", "draft": false, "prerelease": false, "html_url": "a",
+            "body": "**CC articulations for Sonatina.** Each part of a section follows its own controller.\n\n- The stage's rooms a little brighter.\n- A crash fixed when a library folder was removed.\n\n## Installing\nDownload the zip.",
+            "assets": [ { "name": "ParagonPR7-O-v0.21.0-Linux-VST3.zip", "size": 7400000, "browser_download_url": "x" },
+                        { "name": "ParagonPR7-O-v0.21.0-Windows-VST3.zip", "size": 9100000, "browser_download_url": "y" } ] },
+          { "tag_name": "v0.20.0", "name": "Paragon PR7-O v0.20.0", "draft": false, "prerelease": false, "html_url": "b",
+            "body": "**CHECK FOR UPDATES** on SETTINGS.\n\n## Installing\nDownload the zip.", "assets": [] } ])";
+        juce::String error;
+        auto source = pluginUpdates::source();
+        source.currentVersion = "0.19.0";
+        updater.currentVersion = "0.19.0";
+        const auto answer = paragon::updates::answerFrom (source, paragon::updates::parseReleases (json, error));
+        updater.showAnswer (answer, updates == "lit");
+        auto& panel = updater.getPanel();
+        if (updates == "downloading")
+            panel.showDownloading ("Downloading " + answer.asset->name + " (7.1 MB)", [] { return 0.42; });
+        else if (updates == "waiting")
+            panel.showWaiting ("0.21.0", "REAPER");
+        else if (updates == "notwritable")
+            panel.showNotWritable ("0.21.0", juce::File ("/Program Files/Common Files/VST3/Paragon PR7-O.vst3"),
+                                   source.downloadFolder.getChildFile ("0.21.0"));
+        else if (updates == "installed")
+            panel.showInstalled ("0.21.0");
+    }
     view->getInstrumentPage().refresh();
     // 0.5.0: the rack's ROUTING page; the region map instead of the picture.
     if (env ("PARAGON_SNAPSHOT_ROUTING") == "1")

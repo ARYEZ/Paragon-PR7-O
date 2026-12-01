@@ -140,6 +140,12 @@ MainView::MainView (ParagonX1AudioProcessor& processorToShow)
     startTimerHz (5);
     setWantsKeyboardFocus (true);
     applyKeyboardView();   // the view's height (the editor sizes the window from it)
+
+    // CHECK FOR UPDATES (0.20.0): after an update, "UPDATED TO x" once on SETTINGS (so it's seen); then the quiet check,
+    // once a day at most, which only lights SETTINGS' key. (Neither in tests or snapshots: no settings file there.)
+    if (settingsPage.getUpdater().showJustInstalled())
+        showPage (Page::settings);
+    settingsPage.getUpdater().checkIfDue();
 }
 
 MainView::~MainView()

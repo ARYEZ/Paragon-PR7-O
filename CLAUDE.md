@@ -593,6 +593,29 @@ tools, which need the owner's riffs)
   Snapshot `PARAGON_SNAPSHOT_SHOWRACK=1`. Tests: "THE INSTRUMENT page 0.19.0" x2 (groups, every picture's hues, the
   face's knobs / screen / PRESET keys / SHOW RACK); the colours scan covers every group's artwork.
 
+## 0.20.0: CHECK FOR UPDATES (the owner asked for it in every PR7 plug-in, as PR7-S 0.296.0-0.299.1)
+
+- **`source/engine/Updates.h/.cpp`**: PR7-S's at commit e2c3800 (0.299.1, the Windows cmd.exe fix), **byte for byte**
+  (namespace `paragon::updates`; juce_core / juce_events only). Don't edit them here: change PR7-S's and copy again.
+- **`ui/UpdatePanel.*`**: `pluginUpdates::source()` (ARYEZ/Paragon-PR7-O, `JucePlugin_VersionString`,
+  "-Windows-VST3.zip" / "-Linux-VST3.zip", no mac, Documents/Paragon/Paragon PR7-O/Updates; notes end at "## Installing",
+  which CI's release-install.md starts with), `bundleOf (module)` (walks up to the `.vst3` folder: on Windows the module
+  is itself named "....vst3", so start from its parent), `loadedBundle()` (from `currentExecutableFile`), `hostName()`,
+  `installPlan` (copies the unpacked bundle's contents over the loaded one, waits for our pid = the DAW's,
+  `helperWaitSeconds` 7 days (PR7-S's 60 s suits a program that quits itself), starts nothing). `UpdatePanel` (PR7-S's
+  page + downloading (`ProgressBox::paintBar`, CANCEL), downloaded, waiting, notWritable states), `Updater` (PR7-S's
+  Hub logic: key, `checkIfDue`, `check`, `showAnswer`, `download`, `install`, `showJustInstalled`).
+- Owned by `SettingsPage` (UPDATES panel under THE SOUNDS; the answer's panel covers the page). `MainView`'s constructor:
+  `showJustInstalled()` (then SETTINGS shown) and `checkIfDue()`. Only a real plug-in (`wrapperType` not Undefined) has
+  a settings file and checks quietly: tests and snapshots never reach GitHub. Settings (the "Paragon PR7-O" file,
+  opened fresh per change so Finish's keys aren't overwritten): updateCheckAuto, updateCheckLast, updateJustInstalled,
+  updateWaitingPid (the same DAW still open: no "didn't finish" yet).
+- `ParagonLookAndFeel::litProperty` lights a plain key (UPDATE READY, UPDATE). Linux: `NEEDS_CURL TRUE` in
+  `juce_add_plugin` (JUCE sets JUCE_USE_CURL and links libcurl; defining JUCE_USE_CURL ourselves duplicates JUCE's);
+  CI installs libcurl4-openssl-dev. Snapshot `PARAGON_SNAPSHOT_UPDATES=lit|ready|downloading|waiting|notwritable|installed`
+  (PAGE=settings). Tests `tests/UpdateTests.cpp`; `[.updates-live]` (hidden) really asks GitHub and downloads the
+  newest zip: passed here. Not checked: the swap inside a real DAW on Windows.
+
 ## The plan (`PR7-O PLAN.md`), next
 
 Sections are split only (0.4.0; layered was offered too: not asked for). Next in the order told to the owner:
