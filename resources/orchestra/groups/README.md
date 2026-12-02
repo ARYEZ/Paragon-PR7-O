@@ -24,6 +24,12 @@ floor (mock-up B's look), bright circuits and a chip inside, its strings beams, 
 and its open strings (G3 D4 A4 E5), lettered SOLO VIOLIN. The plugin shows it instead of STRINGS for one solo violin
 (`orchestra::soloOf`). `art.py` writes `solo_violin.html` beside the groups; `render.js` shoots it too.
 
+0.24.0: nine more solo pictures (the owner: "Build it and improve the bass and cello"): `solo_viola`, `solo_cello`,
+`solo_bass` (bowed like the violin; the cello broader with a deeper waist, the bass with its sloping shoulders:
+`CELLO_BODY` / `BASS_BODY`), `solo_trumpet`, `solo_horn`, `solo_trombone` (the BRASS picture's instruments drawn big,
+gold sound waves from the bell), `solo_flute`, `solo_oboe`, `solo_clarinet` (the WOODWINDS picture's, tilted as played).
+Each HUD gives the open strings or the range and key. STRINGS itself keeps the violin outline for all four.
+
 The lettering uses Google Fonts under the SIL Open Font Licence (Cinzel, Russo One, Michroma, Bebas Neue, Audiowide,
 Cormorant Garamond, Orbitron), baked into the pictures: the fonts themselves aren't in the plugin.
 
