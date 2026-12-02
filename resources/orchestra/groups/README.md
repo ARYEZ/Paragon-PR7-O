@@ -1,7 +1,7 @@
 # The instrument groups' artwork (PR7-O 0.19.0)
 
 Seven wide neon banners, one per instrument group, shown on the INSTRUMENT page's front panel for whatever is loaded
-(`source/ui/GroupArt.*`): `strings.jpg`, `brass.jpg` (a trumpet), `woodwinds.jpg`, `percussion.jpg`, `keys.jpg`
+(`source/ui/GroupArt.*`): `strings.jpg`, `brass.jpg`, `woodwinds.jpg`, `percussion.jpg`, `keys.jpg`
 (KEYS & HARP), `choir.jpg`, `fx.jpg` (FX & HITS). 2136 x 428 each. Our own scenes, drawn as SVG by `art.py` in the PR7
 family's colours (pink `ff2d6e`, red `ff2a2e`, orange `ff6a24`, gold `ffb347`, pearl), after the owner approved the
 mock-ups ("Build it"), as PR7-K 1.32.0's faceplate pictures.
@@ -9,6 +9,10 @@ mock-ups ("Build it"), as PR7-K 1.32.0's faceplate pictures.
 0.23.0: STRINGS is "Grid + Lasers" (the owner chose it from four cyberpunk / Tron mock-ups): the whole section (violin,
 viola, cello, bass at their real sizes) as neon wireframes on a Tron floor, mirrored in it, their strings laser beams up
 through the frame and down into the floor as light trails, gold circuits inside cello and bass; lettered in Orbitron.
+BRASS and WOODWINDS follow it (the owner: "in the same style now so they all match", then "with the bright circuits like
+strings has"): trumpet (drawn 1.3x: at true scale it was too small to read), horn, trombone, tuba bells up; flute, oboe,
+clarinet, bassoon standing; each with STRINGS' gold circuits clipped inside it (`circuit`), gold valves / key pads, laser
+beams up from the bells and tubes, reflections and trails; lettered in Orbitron (BRASS 80 px, WOODWINDS 64 px).
 
 The lettering uses Google Fonts under the SIL Open Font Licence (Cinzel, Russo One, Michroma, Bebas Neue, Audiowide,
 Cormorant Garamond, Orbitron), baked into the pictures: the fonts themselves aren't in the plugin.

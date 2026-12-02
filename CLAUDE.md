@@ -658,7 +658,7 @@ tools, which need the owner's riffs)
   `section::describe (instrument)` (its name has "violin" but not "solo"). THE SOUNDS mentions it. Test RigTests "0.22.0:
   the Pyle violin..." (an invented stand-in under the real names). Not checked: listening.
 
-## Next release (unreleased): STRINGS' new artwork, "Grid + Lasers" (the owner: "the violin here is kind of boring ... more cyberpunk or tron inspired"; of four mock-ups, A's grid with B's laser strings, "Make the circuits brighter ... tone the beams down ... drop the bow", then "Build it")
+## Next release (unreleased): STRINGS', BRASS' and WOODWINDS' new artwork, "Grid + Lasers" (the owner: "the violin here is kind of boring ... more cyberpunk or tron inspired"; of four mock-ups, A's grid with B's laser strings, "Make the circuits brighter ... tone the beams down ... drop the bow", then "Build it")
 
 - `resources/orchestra/groups/art.py`: `strings()` redrawn (`BODY` / `body` / `instrument` / `floor` helpers: the violin
   family normalised from the old cello outline, a Tron floor to a vanishing point); the section on the floor (heights 38 /
@@ -667,6 +667,11 @@ tools, which need the owner's riffs)
   Only `strings.jpg` regenerated (fonts from google/fonts `ofl/`). Mock-ups: `/tmp/claude-0/mock/mockups.py` (A grid, B
   circuit cello, C neon city, D grid + lasers), `mockups2.py` (BRASS / WOODWINDS in the same style: shown, not built yet).
   In-plugin views by swapping the JPEG, rebuilding and `PARAGON_SNAPSHOT_INSTRUMENT=1` (the demo is strings).
+- BRASS and WOODWINDS in the same style (the owner: "in the same style now so they all match"; then "with the bright
+  circuits like strings has"; "Build it"): art.py's `brass()` (trumpet x`TRUMPET_SCALE` 1.3, horn, trombone, tuba, bells up)
+  and `woodwinds()` (flute, oboe, clarinet, bassoon), shared `stage` / `beams` / `placed` / `gold` / `circuit` (STRINGS'
+  traces clipped inside a body); both lettered in Orbitron. `brass.jpg`, `woodwinds.jpg` regenerated; the other four
+  groups unchanged (same style offered, not asked).
 
 ## The plan (`PR7-O PLAN.md`), next
 

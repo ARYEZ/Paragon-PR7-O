@@ -1,7 +1,8 @@
 # The instrument groups' artwork for PR7-O's INSTRUMENT page (0.19.0; resources/orchestra/groups/README.md): seven
 # wide neon banners, our own scenes drawn as SVG, each group's name in its own lettering (Google Fonts, SIL Open Font
 # Licence: Cinzel, Russo One, Michroma, Bebas Neue, Audiowide, Cormorant Garamond, Orbitron; baked into the pictures).
-# 0.23.0: STRINGS is "Grid + Lasers" (the owner chose it from four mock-ups), lettered in Orbitron.
+# 0.23.0: STRINGS is "Grid + Lasers" (the owner chose it from four mock-ups), lettered in Orbitron; BRASS and WOODWINDS
+# follow it (the owner: "in the same style now so they all match", with STRINGS' bright circuits inside the instruments).
 # python3 art.py <google-fonts ofl folder> <out folder>: writes <group>.html; render.js shoots them, then the JPEGs.
 import random, math, sys, os, pathlib
 F = "file://" + os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "gfonts/ofl")
@@ -90,6 +91,164 @@ def floor(x0, x1, y, h, color, n=24, rows=9, vp=None):
     lines += [f'<line x1="{x0}" y1="{y + h * (j / rows) ** 2.2:.1f}" x2="{x1}" y2="{y + h * (j / rows) ** 2.2:.1f}"/>' for j in range(1, rows + 1)]
     return f'<g stroke="{color}" stroke-width="0.9" opacity="0.5">{"".join(lines)}</g>'
 
+HZ = 212
+
+def fade_defs(tag):
+    return (f'<defs><linearGradient id="{tag}Horizon" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="{RED}" stop-opacity="0"/>'
+            f'<stop offset="1" stop-color="{ORANGE}" stop-opacity="0.35"/></linearGradient>'
+            f'<linearGradient id="{tag}FadeG" gradientUnits="userSpaceOnUse" x1="640" x2="820" y1="0" y2="0"><stop offset="0" stop-color="black"/>'
+            f'<stop offset="1" stop-color="white"/></linearGradient>'
+            f'<mask id="{tag}Fade" maskUnits="userSpaceOnUse" x="0" y="0" width="1424" height="285"><rect width="1424" height="285" fill="url(#{tag}FadeG)"/></mask></defs>')
+
+def stage(tag):
+    s = f'<rect x="640" y="{HZ-60}" width="784" height="60" fill="url(#{tag}Horizon)"/>'
+    s += floor(640, 1424, HZ, 85, PINK, vp=1060)
+    s += f'<line x1="640" y1="{HZ}" x2="1424" y2="{HZ}" stroke="{ORANGE}" stroke-width="1.6" opacity="0.9"/>'
+    return s
+
+def beams(xs, top, color):
+    """Laser beams up from `top` through the frame, and from the floor away towards the viewer as trails."""
+    up = "".join(f'<line x1="{x:.1f}" y1="-10" x2="{x:.1f}" y2="{top:.1f}"/>' for x in xs)
+    trail = "".join(f'<path d="M{x:.1f},{HZ:.1f} C{x:.1f},{HZ+20:.1f} {x + (x - 1060) * 0.9:.1f},{HZ+45:.1f} {x + (x - 1060) * 1.6:.1f},295"/>' for x in xs)
+    return (f'<g filter="url(#glow6)" stroke="{color}" stroke-width="2.2" fill="none" opacity="0.24">{up}{trail}</g>'
+            f'<g stroke="{PEARL}" stroke-width="0.6" opacity="0.36">{up}</g><g stroke="{color}" stroke-width="0.8" fill="none" opacity="0.55">{trail}</g>')
+
+def gold(paths, dots):
+    """Gold circuitry: traces with a glow, and contact dots (valves, keys)."""
+    d = "".join(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{GOLD}"/>' for x, y, r in dots)
+    return (f'<g filter="url(#glow6)" stroke="{GOLD}" stroke-width="2.2" fill="none" opacity="0.55">{paths}</g>'
+            f'<g stroke="{GOLD}" stroke-width="1.2" fill="none" opacity="0.95">{paths}</g>{d}')
+
+def placed(drawing, color):
+    """An instrument and its reflection in the floor."""
+    return neon(drawing, color, 1.8) + f'<g transform="translate(0,{2*HZ}) scale(1,-1)" opacity="0.16">{neon(drawing, color, 1.8)}</g>'
+
+
+_cid = [0]
+def circuit(clip_d, x0, x1, y0, y1, n, seed, sx, sy):
+    """STRINGS' bright gold circuits, clipped inside a body: random right-angled traces ending in contact dots."""
+    _cid[0] += 1
+    r = random.Random(seed)
+    traces = []
+    for _ in range(n):
+        x, y = r.uniform(x0, x1), r.uniform(y0, y1)
+        d = f"M{x:.1f},{y:.1f}"
+        for _ in range(r.randint(2, 3)):
+            if r.random() < 0.5: x += r.choice([-1, 1]) * r.uniform(sx * 0.3, sx)
+            else: y += r.choice([-1, 1]) * r.uniform(sy * 0.3, sy)
+            d += f" L{x:.1f},{y:.1f}"
+        traces.append(f'<path d="{d}"/><circle cx="{x:.1f}" cy="{y:.1f}" r="2.1" fill="{GOLD}" stroke="none"/>')
+    t = "".join(traces)
+    cid = f"circ{_cid[0]}"
+    return (f'<defs><clipPath id="{cid}"><path d="{clip_d}"/></clipPath></defs><g clip-path="url(#{cid})">'
+            f'<g filter="url(#glow6)" stroke="{GOLD}" stroke-width="2.2" fill="none" opacity="0.55">{t}</g>'
+            f'<g stroke="{GOLD}" stroke-width="1.2" fill="none" opacity="0.95">{t}</g></g>')
+
+# ---- BRASS (0.23.0): trumpet, horn, trombone, tuba, bells up, by size; circuits inside each ----
+TRUMPET_SCALE = 1.3   # drawn bigger than the others' scale (at true scale it was too small to read)
+
+def trumpet(cx, b):
+    t = b - 62
+    p = (f'<path d="M{cx-12},{t} Q{cx-3},{t+6} {cx-3},{t+22} L{cx-3},{b-4} M{cx+12},{t} Q{cx+3},{t+6} {cx+3},{t+22} L{cx+3},{b-24}"/>'
+         f'<path d="M{cx+3},{b-24} L{cx+14},{b-24} L{cx+14},{b-6} C{cx+14},{b} {cx+6},{b} {cx+6},{b-6} L{cx+6},{b-14}"/>'
+         f'<ellipse cx="{cx}" cy="{t}" rx="12" ry="2.5"/><path d="M{cx-2},{b-4} L{cx-3},{b} L{cx+3},{b} L{cx+2},{b-4}"/>')
+    g = gold(f'<path d="M{cx+5},{b-38} L{cx+5},{b-28} M{cx+9},{b-40} L{cx+9},{b-28} M{cx+13},{b-38} L{cx+13},{b-28} M{cx+5},{b-33} L{cx+13},{b-33}"/>',
+             [(cx+5, b-39, 1.8), (cx+9, b-41, 1.8), (cx+13, b-39, 1.8)])
+    pipe = (f"M{cx-11},{t+1} Q{cx-2.5},{t+6} {cx-2.5},{t+22} L{cx-2.5},{b-4} L{cx+2.5},{b-4} L{cx+2.5},{t+22} Q{cx+2.5},{t+6} {cx+11},{t+1} Z "
+            f"M{cx+3.5},{b-23} L{cx+13.5},{b-23} L{cx+13.5},{b-7} L{cx+3.5},{b-7} Z")
+    c = circuit(pipe, cx - 10, cx + 13, t + 2, b - 5, 14, 20, 5, 12)
+    k = TRUMPET_SCALE
+    scaled = f'<g transform="translate({cx},{b}) scale({k}) translate({-cx},{-b})">{placed(p, PINK)}{c}{g}</g>'
+    return scaled, [cx + d * k for d in (-6, -2, 2, 6)], b - (b - t) * k
+
+def horn(cx, b):
+    cy, r = b - 34, 26
+    p = (f'<circle cx="{cx}" cy="{cy}" r="{r}"/><circle cx="{cx}" cy="{cy}" r="{r-5}" opacity="0.6"/>'
+         f'<path d="M{cx+r-2},{cy-6} C{cx+r+6},{cy-20} {cx+r+4},{cy-40} {cx+r+18},{cy-58} M{cx+r-6},{cy-14} C{cx+r},{cy-24} {cx+r-2},{cy-42} {cx+r-12},{cy-58}"/>'
+         f'<ellipse cx="{cx+r+3}" cy="{cy-58}" rx="15" ry="3"/><path d="M{cx-r+4},{cy+14} L{cx-r-6},{cy+24}"/>')
+    g = gold(f'<path d="M{cx-8},{cy-4} L{cx+8},{cy-4} M{cx-8},{cy+4} L{cx+8},{cy+4} M{cx},{cy-12} L{cx},{cy+12}"/>',
+             [(cx-8, cy-4, 2.2), (cx+8, cy-4, 2.2), (cx-8, cy+4, 2.2), (cx+8, cy+4, 2.2), (cx, cy-12, 1.8)])
+    bx = cx + r + 3
+    ring = f"M{cx-r+3},{cy} a{r-3},{r-3} 0 1,0 {2*(r-3)},0 a{r-3},{r-3} 0 1,0 {-2*(r-3)},0 Z"
+    c = circuit(ring, cx - r, cx + r, cy - r, cy + r, 16, 21, 12, 10)
+    return placed(p, PINK) + c + g, [bx-7, bx-2.5, bx+2.5, bx+7], cy - 58
+
+def trombone(cx, b):
+    t = b - 150
+    p = (f'<path d="M{cx-17},{t} Q{cx-4},{t+10} {cx-3},{t+40} L{cx-3},{b-8} M{cx+17},{t} Q{cx+4},{t+10} {cx+3},{t+40} L{cx+3},{b-60}"/>'
+         f'<ellipse cx="{cx}" cy="{t}" rx="17" ry="3.5"/>'
+         f'<path d="M{cx+3},{b-60} L{cx+14},{b-60} L{cx+14},{b-8} C{cx+14},{b+1} {cx-3},{b+1} {cx-3},{b-8}"/>'
+         f'<path d="M{cx+14},{b-110} L{cx+14},{b-60} M{cx+20},{b-110} L{cx+20},{b-14} C{cx+20},{b-6} {cx+14},{b-6} {cx+14},{b-14}"/>')
+    g = gold(f'<path d="M{cx+3},{b-84} L{cx+20},{b-84} M{cx+3},{b-100} L{cx+14},{b-100}"/>', [(cx+20, b-84, 2.0), (cx+3, b-100, 1.8), (cx+17, b-30, 1.8)])
+    slide = f"M{cx+3},{b-110} L{cx+21},{b-110} L{cx+21},{b-8} L{cx+3},{b-8} Z M{cx-12},{t+4} L{cx+12},{t+4} L{cx+3},{t+44} L{cx-3},{t+44} Z"
+    c = circuit(slide, cx - 10, cx + 21, t + 4, b - 10, 22, 22, 6, 14)
+    return placed(p, RED) + c + g, [cx-9, cx-3, cx+3, cx+9], t
+
+def tuba(cx, b):
+    t = b - 128
+    p = (f'<path d="M{cx-30},{t} Q{cx-12},{t+12} {cx-12},{t+46} L{cx-16},{b-30} C{cx-18},{b-4} {cx+18},{b-4} {cx+16},{b-30} L{cx+12},{t+46} Q{cx+12},{t+12} {cx+30},{t}"/>'
+         f'<ellipse cx="{cx}" cy="{t}" rx="30" ry="5"/>'
+         f'<ellipse cx="{cx}" cy="{b-46}" rx="30" ry="18"/><ellipse cx="{cx}" cy="{b-46}" rx="22" ry="12" opacity="0.6"/>'
+         f'<path d="M{cx-16},{b-30} C{cx-30},{b-28} {cx-34},{b-64} {cx-20},{b-70}"/><path d="M{cx-4},{b-8} L{cx-6},{b} L{cx+6},{b} L{cx+4},{b-8}"/>')
+    g = gold(f'<path d="M{cx+18},{b-92} L{cx+18},{b-72} M{cx+25},{b-94} L{cx+25},{b-72} M{cx+32},{b-92} L{cx+32},{b-72} M{cx+18},{b-82} L{cx+32},{b-82} '
+             f'M{cx-6},{b-58} L{cx+6},{b-58} L{cx+6},{b-40} M{cx-8},{b-46} L{cx+2},{b-46}"/>',
+             [(cx+18, b-93, 2.2), (cx+25, b-95, 2.2), (cx+32, b-93, 2.2), (cx+6, b-40, 2.0), (cx-8, b-46, 2.0)])
+    shell = (f"M{cx-28},{t+2} Q{cx-12},{t+12} {cx-12},{t+46} L{cx-16},{b-30} C{cx-18},{b-4} {cx+18},{b-4} {cx+16},{b-30} "
+             f"L{cx+12},{t+46} Q{cx+12},{t+12} {cx+28},{t+2} Z M{cx},{b-64} m-29,0 a29,17 0 1,0 58,0 a29,17 0 1,0 -58,0 Z")
+    c = circuit(shell, cx - 30, cx + 30, t + 4, b - 8, 34, 23, 12, 12)
+    return placed(p, ORANGE) + c + g, [cx-15, cx-5, cx+5, cx+15], t
+
+def brass():
+    s = stage("brs")
+    for make, cx in ((trumpet, 880), (horn, 950), (trombone, 1075), (tuba, 1205)):
+        drawn, xs, top = make(cx, HZ - 2)
+        color = PINK if make in (trumpet, horn) else RED if make is trombone else ORANGE
+        s += beams(xs, top, color) + drawn
+    return fade_defs("brs") + f'<g mask="url(#brsFade)">{s}</g>'
+
+# ---- WOODWINDS (0.23.0): flute, oboe, clarinet, bassoon, standing, by size; circuits along each tube ----
+def wind_keys(cx, y0, y1, n, side=0):
+    ys = [y0 + (y1 - y0) * i / (n - 1) for i in range(n)]
+    trace = f'<path d="M{cx+side+6},{y0} L{cx+side+6},{y1}"/>' + "".join(f'<path d="M{cx+side},{y:.1f} L{cx+side+6},{y:.1f}"/>' for y in ys[::2])
+    return gold(trace, [(cx + side, y, 1.9) for y in ys])
+
+def flute(cx, b):
+    t = b - 112
+    p = (f'<rect x="{cx-2.5}" y="{t}" width="5" height="{112}" rx="2"/><ellipse cx="{cx}" cy="{t+12}" rx="5" ry="2.2"/>'
+         f'<line x1="{cx-4}" y1="{t+24}" x2="{cx+4}" y2="{t+24}"/><line x1="{cx-4}" y1="{b-30}" x2="{cx+4}" y2="{b-30}"/>')
+    c = circuit(f"M{cx-2},{t+2} L{cx+2},{t+2} L{cx+2},{b-2} L{cx-2},{b-2} Z", cx - 2, cx + 2, t + 2, b - 2, 10, 31, 4, 16)
+    return placed(p, PINK) + c + wind_keys(cx, t + 34, b - 36, 7), [cx-3, cx-1, cx+1, cx+3], t
+
+def oboe(cx, b):
+    t = b - 100
+    p = (f'<path d="M{cx-1},{t} L{cx-1},{t+8} L{cx-3},{t+12} L{cx-6},{b-14} Q{cx-9},{b-4} {cx-11},{b} L{cx+11},{b} Q{cx+9},{b-4} {cx+6},{b-14} L{cx+3},{t+12} L{cx+1},{t+8} L{cx+1},{t} Z"/>'
+         f'<line x1="{cx-4}" y1="{t+40}" x2="{cx+4}" y2="{t+40}"/>')
+    c = circuit(f"M{cx-2},{t+12} L{cx+2},{t+12} L{cx+6},{b-14} Q{cx+9},{b-4} {cx+10},{b-1} L{cx-10},{b-1} Q{cx-9},{b-4} {cx-6},{b-14} Z", cx - 9, cx + 9, t + 12, b - 2, 14, 32, 4, 16)
+    return placed(p, PINK) + c + wind_keys(cx, t + 20, b - 22, 7, -1), [cx-3, cx-1, cx+1, cx+3], t
+
+def clarinet(cx, b):
+    t = b - 106
+    p = (f'<path d="M{cx-1.5},{t} L{cx-4},{t+12} L{cx-5.5},{t+16} L{cx-4},{t+24} L{cx-4},{b-20} Q{cx-6},{b-6} {cx-13},{b} L{cx+13},{b} Q{cx+6},{b-6} {cx+4},{b-20} L{cx+4},{t+24} L{cx+5.5},{t+16} L{cx+4},{t+12} L{cx+1.5},{t} Z"/>'
+         f'<line x1="{cx-4}" y1="{t+56}" x2="{cx+4}" y2="{t+56}"/>')
+    c = circuit(f"M{cx-3.5},{t+14} L{cx+3.5},{t+14} L{cx+3.5},{b-20} Q{cx+6},{b-6} {cx+12},{b-1} L{cx-12},{b-1} Q{cx-6},{b-6} {cx-3.5},{b-20} Z", cx - 11, cx + 11, t + 14, b - 2, 18, 33, 4, 16)
+    return placed(p, RED) + c + wind_keys(cx, t + 28, b - 26, 8), [cx-3, cx-1, cx+1, cx+3], t
+
+def bassoon(cx, b):
+    t = b - 170
+    p = (f'<path d="M{cx-12},{t} L{cx-12},{b-10} C{cx-12},{b+2} {cx+12},{b+2} {cx+12},{b-10} L{cx+12},{t+64} L{cx+2},{t+64} L{cx+2},{b-14} L{cx-2},{b-14} L{cx-2},{t} Z"/>'
+         f'<path d="M{cx+12},{t+64} C{cx+14},{t+40} {cx+28},{t+36} {cx+32},{t+48}" stroke-width="1"/>'
+         f'<line x1="{cx-12}" y1="{t+30}" x2="{cx-2}" y2="{t+30}"/><line x1="{cx-12}" y1="{b-60}" x2="{cx+12}" y2="{b-60}"/>')
+    c = circuit(f"M{cx-11},{t+2} L{cx-3},{t+2} L{cx-3},{b-13} L{cx+3},{b-13} L{cx+3},{t+65} L{cx+11},{t+65} L{cx+11},{b-10} C{cx+11},{b+1} {cx-11},{b+1} {cx-11},{b-10} Z", cx - 11, cx + 11, t + 2, b - 2, 40, 34, 4, 16)
+    return placed(p, ORANGE) + c + wind_keys(cx - 7, t + 46, b - 70, 8, -5) + wind_keys(cx + 7, t + 80, b - 24, 6, 5), [cx-10, cx-6, cx-2, cx+2], t
+
+def woodwinds():
+    s = stage("wwd")
+    for make, cx in ((flute, 885), (oboe, 955), (clarinet, 1065), (bassoon, 1200)):
+        drawn, xs, top = make(cx, HZ - 2)
+        color = PINK if make in (flute, oboe) else RED if make is clarinet else ORANGE
+        s += beams(xs, top, color) + drawn
+    return fade_defs("wwd") + f'<g mask="url(#wwdFade)">{s}</g>'
+
 # ---- the seven scenes (right part of a 1424 x 285 banner; x from ~760) ----
 def strings():
     # the whole section at their real sizes (body lengths 35.5 / 41 / 76 / 112 cm) on a Tron floor, mirrored in it; their
@@ -130,40 +289,6 @@ def strings():
         s += instrument(cx, top, h, c)
         s += f'<g transform="translate(0,{2*hz}) scale(1,-1)" opacity="0.16">{instrument(cx, top, h, c, inner=False)}</g>'
     return defs + f'<g mask="url(#strFade)">{s}</g>'
-
-def brass():
-    s = grid(760, 1424, 232, 53, ORANGE)
-    rays = ''.join(f'<line x1="1318" y1="100" x2="{1318 + 170*math.cos(a):.0f}" y2="{100 + 170*math.sin(a):.0f}"/>' for a in [i*math.pi/10 for i in range(-4, 5)])
-    s += f'<g stroke="{GOLD}" stroke-width="1" opacity="0.35">{rays}</g>'
-    # a trumpet, bell to the right: the bell pipe along the top from the back bend, flaring to the bell
-    bellpipe = ('M1000,88 L1180,88 C1230,88 1270,70 1318,46 M1000,112 L1180,112 C1230,112 1270,130 1318,154 '
-                'M1000,88 C968,88 958,112 1000,112')
-    # the lead pipe from the mouthpiece, forward under the bell, the main tuning slide's bend back to the valves
-    lead = ('M905,140 L1240,140 C1268,140 1268,178 1240,178 L1172,178 '
-            'M893,132 L905,136 L905,144 L893,148 Z')
-    # three valves with their caps and finger buttons, and the valve slides below
-    valves = ''
-    for i, x in enumerate((1084, 1112, 1140)):
-        valves += f'<rect x="{x}" y="84" width="20" height="100" rx="5"/><line x1="{x+10}" y1="84" x2="{x+10}" y2="66"/><ellipse cx="{x+10}" cy="62" rx="9" ry="4"/>'
-    slides = 'M1094,184 L1094,206 C1094,214 1122,214 1122,206 L1122,184 M1150,184 L1150,214 C1150,224 1176,224 1176,214 L1176,178'
-    bell = '<ellipse cx="1318" cy="100" rx="13" ry="54"/>'
-    return (s + neon(f'<path d="{bellpipe}"/>', ORANGE, 2.4) + neon(f'<path d="{lead}"/>', PINK, 2.0)
-            + neon(valves, GOLD, 1.6) + neon(f'<path d="{slides}"/>', PINK, 1.6) + neon(bell, GOLD, 2.0))
-
-def woodwinds():
-    s = grid(760, 1424, 232, 53, PINK)
-    winds = ''.join(f'<path d="M{850+i*20},{230-i*30} C{950+i*30},{200-i*40} {1050},{250-i*35} {1150+i*20},{205-i*38} S{1330},{170-i*30} {1400},{185-i*34}"/>' for i in range(3))
-    inst = ''
-    # flute: long and thin, a lip plate near its head
-    inst += '<line x1="900" y1="95" x2="1290" y2="40"/><ellipse cx="950" cy="88" rx="10" ry="5" transform="rotate(-8 950 88)"/>'
-    inst += ''.join(f'<circle cx="{1020 + k*34}" cy="{78 - k*4.8:.0f}" r="4.5"/>' for k in range(7))
-    # clarinet: mouthpiece, keys, a flared bell
-    inst += '<path d="M940,170 L955,166 L1230,118 M1230,118 L1270,96 L1276,134 L1236,128"/>'
-    inst += ''.join(f'<circle cx="{1000 + k*30}" cy="{157 - k*5.2:.0f}" r="5"/>' for k in range(7))
-    # oboe: a short reed, a narrower bell
-    inst += '<path d="M980,232 L995,228 L1220,192 L1246,180 L1250,202 L1224,198"/>'
-    inst += ''.join(f'<circle cx="{1040 + k*26}" cy="{220 - k*4.2:.0f}" r="4"/>' for k in range(6))
-    return s + neon(winds, RED, 1.1) + neon(inst, ORANGE, 2.0)
 
 def percussion():
     s = grid(760, 1424, 236, 49, RED)
@@ -213,8 +338,8 @@ def fx():
 
 GROUPS = [
     ("STRINGS", strings, "font-family:Orbitron; font-weight:900; letter-spacing:8px; font-size:80px;", f"linear-gradient(180deg,{PEARL},{PINK} 55%,{RED})"),
-    ("BRASS", brass, "font-family:RussoOne; letter-spacing:4px; font-size:88px;", f"linear-gradient(180deg,#ffd27a,{ORANGE} 55%,{RED})"),
-    ("WOODWINDS", woodwinds, "font-family:Michroma; letter-spacing:10px; font-size:46px;", f"linear-gradient(90deg,{PEARL},{PINK})"),
+    ("BRASS", brass, "font-family:Orbitron; font-weight:900; letter-spacing:8px; font-size:80px;", f"linear-gradient(180deg,{PEARL},{PINK} 55%,{RED})"),
+    ("WOODWINDS", woodwinds, "font-family:Orbitron; font-weight:900; letter-spacing:8px; font-size:64px;", f"linear-gradient(180deg,{PEARL},{PINK} 55%,{RED})"),
     ("PERCUSSION", percussion, "font-family:Bebas; letter-spacing:6px; font-size:104px;", f"linear-gradient(180deg,#ffd27a,{ORANGE} 50%,{PINK})"),
     ("KEYS & HARP", keys, "font-family:Audiowide; letter-spacing:4px; font-size:66px;", f"linear-gradient(90deg,{PINK},{GOLD})"),
     ("CHOIR", choir, "font-family:Cormorant; font-weight:500; letter-spacing:22px; font-size:96px;", f"linear-gradient(90deg,{PEARL},{PINK} 70%)"),
