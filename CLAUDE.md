@@ -707,6 +707,14 @@ batch of nine; after the mock-ups: "Build it and improve the bass and cello")
   VSCO's TrumpetSus / FHornSus / FluteSusVib... are single players. Tests in UiTests (every library's names; the 0.19.0
   face test now loads "Trumpets Sustain" for BRASS and TrumpetSus for SOLO TRUMPET).
 
+## Next release (unreleased): a test for THE DEFAULT PRESET (the owner: "Can I have it load up by default with a specific
+preset loaded" — it already could: PRESETS' OPEN WITH THIS IN EVERY NEW PR7-O, PR7-D 0.70.0's; then "Add the test")
+
+- RigTests "THE DEFAULT PRESET: ...": none chosen (Init); a factory one (by name: opens with it, not modified, no undo,
+  applied once); a user one (its settings); a reopened project's state wins (`setStateInformation` clears
+  `defaultRigPending`); the preset deleted since (Init); pressed again (`setDefaultRig (nullptr)`: file gone, Init).
+  Entries found before a save / delete are looked up again (the library re-reads its folder: old pointers dangle).
+
 ## The plan (`PR7-O PLAN.md`), next
 
 Sections are split only (0.4.0; layered was offered too: not asked for). Next in the order told to the owner:

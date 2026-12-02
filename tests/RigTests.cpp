@@ -684,3 +684,105 @@ TEST_CASE ("0.22.0: the Pyle violin: GET opens its page and never downloads; fou
     library::setFolders (userFolders);
     temp.deleteRecursively();
 }
+
+TEST_CASE ("THE DEFAULT PRESET: every new PR7-O opens with it, once; a saved project and Init still win", "[rigs][default]")
+{
+    // (The owner: "Can I have it load up by default with a specific preset loaded", then "Add the test". PR7-D 0.70.0's
+    // feature: PRESETS' OPEN WITH THIS IN EVERY NEW PR7-O; the processor's timer calls applyDefaultRigIfPending.)
+    RigRig r;
+    // A new PR7-O as a DAW makes one: its presets in the same (temporary) folder.
+    const auto newInstance = [&r]
+    {
+        auto p = std::make_unique<ParagonX1AudioProcessor>();
+        p->setPlayConfigDetails (1, 2, 48000.0, 256);
+        p->prepareToPlay (48000.0, 256);
+        p->useRigFolder (r.temp.folder);
+        return p;
+    };
+
+    // None chosen: a new one stays on Init.
+    CHECK (r.processor.findDefaultRigEntry() == nullptr);
+    {
+        auto p = newInstance();
+        CHECK_FALSE (p->applyDefaultRigIfPending());
+        CHECK (p->getCurrentRig().name == "Init");
+        CHECK (p->getInstrumentFile().isEmpty());
+    }
+
+    // A factory preset as the default (found by its name): a new one opens with it, not "modified", no undo back to
+    // Init, and only once (the timer asks again every tick).
+    const auto* strings = r.processor.getRigLibrary().findFactory ("String Section");
+    REQUIRE (strings != nullptr);
+    r.processor.setDefaultRig (strings);
+    CHECK (r.processor.getRigLibrary().getFolder().getChildFile ("Default Preset.xml").existsAsFile());
+    CHECK (r.processor.isDefaultRig (*strings));
+    CHECK_FALSE (r.processor.isDefaultRig (r.entryNamed ("Init")));
+    {
+        auto p = newInstance();
+        CHECK (p->applyDefaultRigIfPending());
+        CHECK (p->getCurrentRig().name == "String Section");
+        CHECK (p->getCurrentRig().factoryName == "String Section");
+        CHECK (p->getInstrumentFile() == strings->rig.instrument);
+        CHECK_FALSE (p->isRigModified());
+        CHECK_FALSE (p->canUndo());
+        CHECK_FALSE (p->applyDefaultRigIfPending());
+        CHECK (p->getCurrentRig().name == "String Section");
+    }
+
+    // One of the user's own: its settings come with it.
+    r.processor.loadRig (r.entryNamed ("Init"));
+    r.set (someTime, -7.0f);
+    r.set (someFine, 5.0f);
+    REQUIRE (r.processor.saveCurrentRigAs ("My Opening Sound"));
+    // (saving re-reads the folder: entries found before it are looked up again)
+    strings = r.processor.getRigLibrary().findFactory ("String Section");
+    const auto& mine = r.entryNamed ("My Opening Sound");
+    r.processor.setDefaultRig (&mine);
+    CHECK (r.processor.isDefaultRig (mine));
+    CHECK_FALSE (r.processor.isDefaultRig (*strings));
+    {
+        auto p = newInstance();
+        CHECK (p->applyDefaultRigIfPending());
+        CHECK (p->getCurrentRig().name == "My Opening Sound");
+        CHECK_THAT (p->getParameters().getRawParameterValue (someTime)->load(), WithinAbs (-7.0f, 0.01f));
+        CHECK_THAT (p->getParameters().getRawParameterValue (someFine)->load(), WithinAbs (5.0f, 0.01f));
+        CHECK_FALSE (p->isRigModified());
+    }
+
+    // A project the DAW reopens keeps its own sound: its saved state comes first and the default never applies.
+    juce::MemoryBlock project;
+    {
+        auto p = newInstance();
+        auto* level = p->getParameters().getParameter (someTime);
+        level->setValueNotifyingHost (level->convertTo0to1 (-3.0f));
+        p->getStateInformation (project);
+    }
+    {
+        auto p = newInstance();
+        p->setStateInformation (project.getData(), (int) project.getSize());
+        CHECK_FALSE (p->applyDefaultRigIfPending());
+        CHECK (p->getCurrentRig().name == "Init");
+        CHECK_THAT (p->getParameters().getRawParameterValue (someTime)->load(), WithinAbs (-3.0f, 0.01f));
+    }
+
+    // The preset deleted since: nothing found, a new one stays on Init.
+    REQUIRE (r.processor.deleteRig (mine));
+    CHECK (r.processor.findDefaultRigEntry() == nullptr);
+    {
+        auto p = newInstance();
+        CHECK_FALSE (p->applyDefaultRigIfPending());
+        CHECK (p->getCurrentRig().name == "Init");
+    }
+
+    // Pressed again on the default (null): back to Init, its file gone.
+    strings = r.processor.getRigLibrary().findFactory ("String Section");
+    REQUIRE (strings != nullptr);
+    r.processor.setDefaultRig (strings);
+    r.processor.setDefaultRig (nullptr);
+    CHECK_FALSE (r.processor.getRigLibrary().getFolder().getChildFile ("Default Preset.xml").exists());
+    {
+        auto p = newInstance();
+        CHECK_FALSE (p->applyDefaultRigIfPending());
+        CHECK (p->getCurrentRig().name == "Init");
+    }
+}
