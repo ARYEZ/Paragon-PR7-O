@@ -635,7 +635,7 @@ tools, which need the owner's riffs)
   `PARAGON_SNAPSHOT_UPDATES=lit` shows it on other pages. Test UiTests "0.21.1: the SETTINGS tab's dot..." (cases and
   the dot's pixels in family hues).
 
-## Next release (unreleased): the owner's Pyle violin, DS01 "Solo Violin" (the owner: "build option 1 ... this is just for my own personal use and i already have the violin downloaded")
+## 0.22.0: the owner's Pyle violin, DS01 "Solo Violin" (the owner: "build option 1 ... this is just for my own personal use and i already have the violin downloaded")
 
 - **The library**: Decent Samples' Lewis E. Pyle Violin (Lite) [SFZ] (Dave Hilowitz / Decidedly, LLC; free from
   decentsamples.com behind an email form). Its EULA: "You may not redistribute any of the samples or sample libraries on
