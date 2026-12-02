@@ -1,6 +1,7 @@
 # The instrument groups' artwork for PR7-O's INSTRUMENT page (0.19.0; resources/orchestra/groups/README.md): seven
 # wide neon banners, our own scenes drawn as SVG, each group's name in its own lettering (Google Fonts, SIL Open Font
 # Licence: Cinzel, Russo One, Michroma, Bebas Neue, Audiowide, Cormorant Garamond, Orbitron; baked into the pictures).
+# 0.23.0: STRINGS is "Grid + Lasers" (the owner chose it from four mock-ups), lettered in Orbitron.
 # python3 art.py <google-fonts ofl folder> <out folder>: writes <group>.html; render.js shoots them, then the JPEGs.
 import random, math, sys, os, pathlib
 F = "file://" + os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "gfonts/ofl")
@@ -47,21 +48,88 @@ def grid(x0, x1, y, h, color, n=14):
         lines.append(f'<line x1="{x0}" y1="{yy:.1f}" x2="{x1}" y2="{yy:.1f}"/>')
     return f'<g stroke="{color}" stroke-width="0.8" opacity="0.35">{"".join(lines)}</g>'
 
+# ---- the violin family, for STRINGS (0.23.0, the owner's pick of the mock-ups: "Grid + Lasers") ----
+# art.py's first cello outline, normalised (height 1) so any of the four can be drawn at its real size.
+BODY = [("M", 1090, 95), ("C", 1060, 95, 1052, 118, 1062, 140), ("C", 1048, 150, 1046, 168, 1062, 178),
+        ("C", 1046, 192, 1048, 225, 1090, 228), ("C", 1132, 225, 1134, 192, 1118, 178), ("C", 1134, 168, 1132, 150, 1118, 140),
+        ("C", 1128, 118, 1120, 95, 1090, 95)]
+
+def body(cx, top, h, inset=0.0):
+    k = h / 133.0
+    s = ""
+    for cmd, *pts in BODY:
+        xy = []
+        for i in range(0, len(pts), 2):
+            x = cx + (pts[i] - 1090) * k * (1 - inset)
+            y = top + h * inset * 0.5 + (pts[i + 1] - 95) * k * (1 - inset)
+            xy.append(f"{x:.1f},{y:.1f}")
+        s += cmd + " ".join(xy) + " "
+    return s + "Z"
+
+def instrument(cx, top, h, color, neck=0.45, inner=True):
+    """A neon wireframe of the violin family: body (and an inner Tron line), neck, scroll, f-holes, strings."""
+    k = h / 133.0
+    nt = top - h * neck
+    p = f'<path d="{body(cx, top, h)}"/>'
+    if inner:
+        p += f'<path d="{body(cx, top, h, 0.12)}" opacity="0.6"/>'
+    w = 7 * k
+    p += f'<path d="M{cx-w:.1f},{top:.1f} L{cx-w*0.8:.1f},{nt:.1f} M{cx+w:.1f},{top:.1f} L{cx+w*0.8:.1f},{nt:.1f}"/>'
+    p += (f'<path d="M{cx-w*0.8:.1f},{nt:.1f} C{cx-w*1.2:.1f},{nt-14*k:.1f} {cx+w*1.6:.1f},{nt-18*k:.1f} {cx+w*0.9:.1f},{nt-6*k:.1f} '
+          f'C{cx+w*0.5:.1f},{nt-1*k:.1f} {cx-w*0.2:.1f},{nt-4*k:.1f} {cx+w*0.1:.1f},{nt-9*k:.1f}"/>')
+    fy = top + 70 * k
+    p += (f'<path d="M{cx-20*k:.1f},{fy:.1f} C{cx-24*k:.1f},{fy+15*k:.1f} {cx-14*k:.1f},{fy+25*k:.1f} {cx-18*k:.1f},{fy+35*k:.1f} '
+          f'M{cx+20*k:.1f},{fy:.1f} C{cx+24*k:.1f},{fy+15*k:.1f} {cx+14*k:.1f},{fy+25*k:.1f} {cx+18*k:.1f},{fy+35*k:.1f}"/>')
+    strs = "".join(f'<line x1="{cx-4.5*k+i*3*k:.1f}" y1="{nt:.1f}" x2="{cx-4.5*k+i*3*k:.1f}" y2="{top+119*k:.1f}"/>' for i in range(4))
+    return neon(p, color, 1.8) + f'<g stroke="{PEARL}" stroke-width="0.7" opacity="0.85">{strs}</g>'
+
+def floor(x0, x1, y, h, color, n=24, rows=9, vp=None):
+    # a Tron floor: lines to a vanishing point, rows closing up towards the horizon
+    cx = vp if vp is not None else (x0 + x1) / 2
+    lines = [f'<line x1="{cx + (x0 + (x1 - x0) * i / n - cx) * 0.06:.1f}" y1="{y}" x2="{x0 + (x1 - x0) * i / n:.1f}" y2="{y + h}"/>' for i in range(n + 1)]
+    lines += [f'<line x1="{x0}" y1="{y + h * (j / rows) ** 2.2:.1f}" x2="{x1}" y2="{y + h * (j / rows) ** 2.2:.1f}"/>' for j in range(1, rows + 1)]
+    return f'<g stroke="{color}" stroke-width="0.9" opacity="0.5">{"".join(lines)}</g>'
+
 # ---- the seven scenes (right part of a 1424 x 285 banner; x from ~760) ----
 def strings():
-    s = grid(760, 1424, 230, 55, PINK)
-    # concert-hall arcs
-    s += neon("".join(f'<path d="M{870 - i*40},230 A{200 + i*40},{150 + i*28} 0 0 1 {1310 + i*40},230"/>' for i in range(3)), RED, 1.4)
-    # a cello standing, tilted, with its bow across
-    body = ('M1090,95 C1060,95 1052,118 1062,140 C1048,150 1046,168 1062,178 '
-            'C1046,192 1048,225 1090,228 C1132,225 1134,192 1118,178 C1134,168 1132,150 1118,140 '
-            'C1128,118 1120,95 1090,95 Z')
-    neck = 'M1083,95 L1083,40 M1097,95 L1097,40 M1083,40 C1080,26 1100,22 1098,34 C1097,40 1088,40 1090,33'
-    fh = 'M1070,165 C1066,180 1076,190 1072,200 M1110,165 C1114,180 1104,190 1108,200'
-    strs = ''.join(f'<line x1="{1086+i*3}" y1="40" x2="{1086+i*3}" y2="214"/>' for i in range(4))
-    g = f'<g transform="rotate(-12 1090 140)">{neon(body + "" if False else "<path d=\"" + body + "\"/>", ORANGE, 2.4)}{neon("<path d=\"" + neck + "\"/><path d=\"" + fh + "\"/>", PINK, 1.8)}<g stroke="{PEARL}" stroke-width="0.8" opacity="0.8">{strs}</g></g>'
-    bow = neon('<path d="M960,70 L1260,205"/><path d="M965,78 L1262,212" />', GOLD, 1.3)
-    return s + g + bow
+    # the whole section at their real sizes (body lengths 35.5 / 41 / 76 / 112 cm) on a Tron floor, mirrored in it; their
+    # strings laser beams up through the frame and down into the floor, bending into trails; circuits in cello and bass
+    hz = 212
+    defs = (f'<defs><linearGradient id="strHorizon" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="{RED}" stop-opacity="0"/>'
+            f'<stop offset="1" stop-color="{ORANGE}" stop-opacity="0.35"/></linearGradient>'
+            f'<linearGradient id="strFadeG" gradientUnits="userSpaceOnUse" x1="640" x2="820" y1="0" y2="0"><stop offset="0" stop-color="black"/>'
+            f'<stop offset="1" stop-color="white"/></linearGradient>'
+            f'<mask id="strFade" maskUnits="userSpaceOnUse" x="0" y="0" width="1424" height="285"><rect width="1424" height="285" fill="url(#strFadeG)"/></mask></defs>')
+    s = f'<rect x="640" y="{hz-60}" width="784" height="60" fill="url(#strHorizon)"/>'
+    s += floor(640, 1424, hz, 85, PINK, vp=1060)
+    s += f'<line x1="640" y1="{hz}" x2="1424" y2="{hz}" stroke="{ORANGE}" stroke-width="1.6" opacity="0.9"/>'
+    section = [(880, 38, PINK), (950, 44, PINK), (1060, 82, RED), (1200, 120, ORANGE)]
+    r = random.Random(5)
+    for n, (cx, h, c) in enumerate(section):
+        top = hz - h - 2
+        k = h / 133.0
+        xs = [cx - 4.5 * k + i * 3 * k for i in range(4)]
+        up = "".join(f'<line x1="{x:.1f}" y1="-10" x2="{x:.1f}" y2="{hz:.1f}"/>' for x in xs)
+        trail = "".join(f'<path d="M{x:.1f},{hz:.1f} C{x:.1f},{hz+20:.1f} {x + (x - 1060) * 0.9:.1f},{hz+45:.1f} {x + (x - 1060) * 1.6:.1f},295"/>' for x in xs)
+        s += f'<g filter="url(#glow6)" stroke="{c}" stroke-width="2.2" fill="none" opacity="0.24">{up}{trail}</g>'
+        s += f'<g stroke="{PEARL}" stroke-width="0.6" opacity="0.36">{up}</g><g stroke="{c}" stroke-width="0.8" fill="none" opacity="0.55">{trail}</g>'
+        if h > 70:   # circuits inside the two big ones (too small to read in violin and viola)
+            clip = f'<clipPath id="strBody{n}"><path d="{body(cx, top, h, 0.1)}"/></clipPath>'
+            traces = []
+            for _ in range(int(h / 4)):
+                x, y = r.uniform(cx - 0.4 * h, cx + 0.4 * h), r.uniform(top + 6, top + h - 6)
+                d = f"M{x:.0f},{y:.0f}"
+                for _ in range(r.randint(2, 3)):
+                    if r.random() < 0.5: x += r.choice([-1, 1]) * r.uniform(6, 0.22 * h)
+                    else: y += r.choice([-1, 1]) * r.uniform(5, 0.16 * h)
+                    d += f" L{x:.0f},{y:.0f}"
+                traces.append(f'<path d="{d}"/><circle cx="{x:.0f}" cy="{y:.0f}" r="2.3" fill="{GOLD}" stroke="none"/>')
+            t = "".join(traces)
+            s += (f'<defs>{clip}</defs><g clip-path="url(#strBody{n})"><g filter="url(#glow6)" stroke="{GOLD}" stroke-width="2.2" fill="none" opacity="0.55">{t}</g>'
+                  f'<g stroke="{GOLD}" stroke-width="1.2" fill="none" opacity="0.95">{t}</g></g>')
+        s += instrument(cx, top, h, c)
+        s += f'<g transform="translate(0,{2*hz}) scale(1,-1)" opacity="0.16">{instrument(cx, top, h, c, inner=False)}</g>'
+    return defs + f'<g mask="url(#strFade)">{s}</g>'
 
 def brass():
     s = grid(760, 1424, 232, 53, ORANGE)
@@ -144,7 +212,7 @@ def fx():
     return s + neon(rings, RED, 1.2) + neon(rays, ORANGE, 1.6) + neon(bolt, GOLD, 2.2) + core
 
 GROUPS = [
-    ("STRINGS", strings, "font-family:Cinzel; font-weight:700; letter-spacing:6px; font-size:78px;", f"linear-gradient(90deg,{PINK},{ORANGE})"),
+    ("STRINGS", strings, "font-family:Orbitron; font-weight:900; letter-spacing:8px; font-size:80px;", f"linear-gradient(180deg,{PEARL},{PINK} 55%,{RED})"),
     ("BRASS", brass, "font-family:RussoOne; letter-spacing:4px; font-size:88px;", f"linear-gradient(180deg,#ffd27a,{ORANGE} 55%,{RED})"),
     ("WOODWINDS", woodwinds, "font-family:Michroma; letter-spacing:10px; font-size:46px;", f"linear-gradient(90deg,{PEARL},{PINK})"),
     ("PERCUSSION", percussion, "font-family:Bebas; letter-spacing:6px; font-size:104px;", f"linear-gradient(180deg,#ffd27a,{ORANGE} 50%,{PINK})"),

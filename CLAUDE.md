@@ -658,6 +658,16 @@ tools, which need the owner's riffs)
   `section::describe (instrument)` (its name has "violin" but not "solo"). THE SOUNDS mentions it. Test RigTests "0.22.0:
   the Pyle violin..." (an invented stand-in under the real names). Not checked: listening.
 
+## Next release (unreleased): STRINGS' new artwork, "Grid + Lasers" (the owner: "the violin here is kind of boring ... more cyberpunk or tron inspired"; of four mock-ups, A's grid with B's laser strings, "Make the circuits brighter ... tone the beams down ... drop the bow", then "Build it")
+
+- `resources/orchestra/groups/art.py`: `strings()` redrawn (`BODY` / `body` / `instrument` / `floor` helpers: the violin
+  family normalised from the old cello outline, a Tron floor to a vanishing point); the section on the floor (heights 38 /
+  44 / 82 / 120 px by real body lengths), reflections, strings as beams + floor trails, gold circuits clipped inside cello
+  and bass, faded in from x 640 (`strFade` mask: no hard edge where the scene starts); STRINGS lettered in Orbitron 900.
+  Only `strings.jpg` regenerated (fonts from google/fonts `ofl/`). Mock-ups: `/tmp/claude-0/mock/mockups.py` (A grid, B
+  circuit cello, C neon city, D grid + lasers), `mockups2.py` (BRASS / WOODWINDS in the same style: shown, not built yet).
+  In-plugin views by swapping the JPEG, rebuilding and `PARAGON_SNAPSHOT_INSTRUMENT=1` (the demo is strings).
+
 ## The plan (`PR7-O PLAN.md`), next
 
 Sections are split only (0.4.0; layered was offered too: not asked for). Next in the order told to the owner:

@@ -6,6 +6,10 @@ Seven wide neon banners, one per instrument group, shown on the INSTRUMENT page'
 family's colours (pink `ff2d6e`, red `ff2a2e`, orange `ff6a24`, gold `ffb347`, pearl), after the owner approved the
 mock-ups ("Build it"), as PR7-K 1.32.0's faceplate pictures.
 
+0.23.0: STRINGS is "Grid + Lasers" (the owner chose it from four cyberpunk / Tron mock-ups): the whole section (violin,
+viola, cello, bass at their real sizes) as neon wireframes on a Tron floor, mirrored in it, their strings laser beams up
+through the frame and down into the floor as light trails, gold circuits inside cello and bass; lettered in Orbitron.
+
 The lettering uses Google Fonts under the SIL Open Font Licence (Cinzel, Russo One, Michroma, Bebas Neue, Audiowide,
 Cormorant Garamond, Orbitron), baked into the pictures: the fonts themselves aren't in the plugin.
 
