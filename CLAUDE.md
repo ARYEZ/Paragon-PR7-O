@@ -658,7 +658,7 @@ tools, which need the owner's riffs)
   `section::describe (instrument)` (its name has "violin" but not "solo"). THE SOUNDS mentions it. Test RigTests "0.22.0:
   the Pyle violin..." (an invented stand-in under the real names). Not checked: listening.
 
-## Next release (unreleased): every group's new artwork, "Grid + Lasers" (the owner: "the violin here is kind of boring ... more cyberpunk or tron inspired"; of four mock-ups, A's grid with B's laser strings, "Make the circuits brighter ... tone the beams down ... drop the bow", then "Build it")
+## 0.23.0: every group's new artwork, "Grid + Lasers", and SOLO VIOLIN (the owner: "the violin here is kind of boring ... more cyberpunk or tron inspired"; of four mock-ups, A's grid with B's laser strings, "Make the circuits brighter ... tone the beams down ... drop the bow", then "Build it")
 
 - `resources/orchestra/groups/art.py`: `strings()` redrawn (`BODY` / `body` / `instrument` / `floor` helpers: the violin
   family normalised from the old cello outline, a Tron floor to a vanishing point); the section on the floor (heights 38 /
