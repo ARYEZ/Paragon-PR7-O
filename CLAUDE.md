@@ -687,7 +687,7 @@ tools, which need the owner's riffs)
   solo)` / `getSolo`; the face screen's group line reads "SOLO VIOLIN". Other solo instruments (cello, trumpet, flute...)
   could follow the same way: not asked yet. Mock-up: `/tmp/claude-0/mock/mockup4.py`.
 
-## Next release (unreleased): nine more SOLO pictures (the owner: "Aree there any other solo instruments", "Yep" to a first
+## 0.24.0: nine more SOLO pictures (the owner: "Aree there any other solo instruments", "Yep" to a first
 batch of nine; after the mock-ups: "Build it and improve the bass and cello")
 
 - The libraries' solo instruments (counted from their file lists: `/tmp/claude-0/lists/*.txt`, no-checkout clones, never

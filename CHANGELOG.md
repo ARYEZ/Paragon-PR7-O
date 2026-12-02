@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.24.0
+
+**Nine more solo instrument pictures** (you: "Aree there any other solo instruments", then "Build it and improve the
+bass and cello").
+
+- **SOLO VIOLA, SOLO CELLO, SOLO BASS, SOLO TRUMPET, SOLO HORN, SOLO TROMBONE, SOLO FLUTE, SOLO OBOE and SOLO CLARINET**
+  join SOLO VIOLIN, in the same style: one instrument on the neon grid with gold circuits inside, its open strings or
+  range in the corner, and the screen saying which it is.
+  - **Strings** are crossed by their bow. The cello now has its broader body, and the double bass its sloping shoulders,
+    so the three look like different instruments.
+  - **Brass** send gold sound waves out of the bell.
+  - **Woodwinds** are tilted the way they're played.
+- **Which files show them:** a file named as that solo instrument (Sonatina's "Cello Solo ...", VPO's "cello-SOLO-...",
+  VSCO's solo violin). And because wind players play one to a part, a single trumpet, horn, trombone, flute, oboe or
+  clarinet file shows its solo picture too, such as VSCO's TrumpetSus or FluteSusVib, which used to show BRASS or
+  WOODWINDS.
+- **Unchanged:** ensembles ("Trumpets Sustain", VPO's "-SEC" files), sections and organ stops keep their group's
+  picture, as do the solo instruments without a picture yet (bass trombone, tuba, piccolo, alto flute, English horn,
+  bass clarinet, bassoon, contrabassoon).
+
 ## 0.23.0
 
 **New artwork for every instrument group, and a solo violin picture** (you: "more cyberpunk or tron inspired", "in the
