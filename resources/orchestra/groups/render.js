@@ -5,7 +5,7 @@ const dir = require('path').resolve(process.argv[2] || '.');
 (async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1424, height: 285 }, deviceScaleFactor: 1.5 });
-  for (const n of ["strings", "brass", "woodwinds", "percussion", "keys", "choir", "fx"]) {
+  for (const n of ["strings", "brass", "woodwinds", "percussion", "keys", "choir", "fx", "solo_violin"]) {
     await p.goto('file://' + dir + '/' + n + '.html'); await p.waitForTimeout(300);
     await p.screenshot({ path: dir + '/' + n + '.png' });
   }

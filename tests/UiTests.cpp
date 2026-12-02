@@ -382,7 +382,7 @@ TEST_CASE ("COLOURS: the look-and-feel's, the keyboard's, the region map's and e
     CHECK (w.view->getInstrumentPage().getGroupArt().getGroup() == library::Section::strings);
 
     // 0.19.0: every group's artwork on the front panel, each in the family's colours.
-    for (const auto* name : { "TrumpetSus", "FluteSusVib", "Timpani", "Grand Piano", "Choir Aahs", "Orchestra Hit" })
+    for (const auto* name : { "TrumpetSus", "FluteSusVib", "Timpani", "Grand Piano", "Choir Aahs", "Lewis E Pyle Violin (Lite)", "Orchestra Hit" })
     {
         auto program = sampler::programFrom (testkit::sine (220.0), 60);
         program->name = name;
@@ -395,6 +395,20 @@ TEST_CASE ("COLOURS: the look-and-feel's, the keyboard's, the region map's and e
         scan ({ 48, 55 }, name);
     }
     CHECK (w.view->getInstrumentPage().getGroupArt().getGroup() == library::Section::other);
+    CHECK (w.view->getInstrumentPage().getGroupArt().getSolo() == orchestra::Solo::none);
+
+    // 0.23.0: the Pyle violin shows the SOLO VIOLIN picture, and the screen says so.
+    {
+        auto program = sampler::programFrom (testkit::sine (440.0), 69);
+        program->name = "Lewis E Pyle Violin (Lite)";
+        w.processor.setProgram (std::move (program), "/libraries/Lewis E Pyle Violin (Lite) [SFZ]/Lewis E Pyle Violin (Lite).sfz");
+        auto& page = w.view->getInstrumentPage();
+        page.refresh();
+        juce::Timer::callPendingTimersSynchronously();
+        CHECK (page.getGroupArt().getGroup() == library::Section::strings);
+        CHECK (page.getGroupArt().getSolo() == orchestra::Solo::violin);
+        CHECK (page.getFace().getScreen().group == "SOLO VIOLIN");
+    }
 }
 
 TEST_CASE ("THE INSTRUMENT page 0.2.0: an instrument's articulations, named as the keyboard names keys; clicking switches; the map shows the one chosen", "[ui][keyswitch]")
@@ -750,12 +764,28 @@ TEST_CASE ("THE INSTRUMENT page 0.19.0: the group of an instrument or section; e
     CHECK (orchestra::groupName (Section::keys) == "KEYS & HARP");
     CHECK (orchestra::groupName (Section::other) == "FX & HITS");
 
+    // 0.23.0: a solo violin's own picture: one file whose name reads as a solo violin, or the Pyle violin; never a
+    // section, an ensemble or another solo instrument (they keep their group's).
+    using orchestra::Solo;
+    CHECK (orchestra::soloOf ("/lib/SViolinVib.sfz") == Solo::violin);
+    CHECK (orchestra::soloOf ("/lib/Violin Solo Sustain.sfz") == Solo::violin);
+    CHECK (orchestra::soloOf ("{sfz:vpo}/Strings/violin-SOLO-sustain.sfz") == Solo::violin);
+    CHECK (orchestra::soloOf ("{sfz:Lewis E Pyle Violin (Lite) [SFZ]}/Lewis E Pyle Violin (Lite).sfz") == Solo::violin);
+    CHECK (orchestra::soloOf ("/lib/ViolinEns-KS.sfz") == Solo::none);
+    CHECK (orchestra::soloOf ("/lib/1st Violins Sustain.sfz") == Solo::none);
+    CHECK (orchestra::soloOf ("/lib/SCello.sfz") == Solo::none);
+    CHECK (orchestra::soloOf ({}) == Solo::none);
+    sampler::section::Section solos;
+    solos.parts = { { "/lib/SViolinVib.sfz", 50, 70 }, { "/lib/SViolinVib.sfz", 71, 100 } };
+    CHECK (orchestra::soloOf (solos.toText()) == Solo::none);
+    CHECK (orchestra::soloName (Solo::violin) == "SOLO VIOLIN");
+
     // Every picture loads, 2136 x 428, inside 322-38 degrees (blending inside that arc stays in it however a
     // renderer scales the picture; 8-bit rounding allowed, dark pixels can't tint).
-    for (int s = 0; s < library::numSections; ++s)
+    for (int s = 0; s <= library::numSections; ++s)   // (the last: 0.23.0's SOLO VIOLIN)
     {
-        const auto image = orchestra::pictureFor ((Section) s);
-        INFO (orchestra::groupName ((Section) s));
+        const auto image = s < library::numSections ? orchestra::pictureFor ((Section) s) : orchestra::pictureFor (Solo::violin);
+        INFO ((s < library::numSections ? orchestra::groupName ((Section) s) : orchestra::soloName (Solo::violin)));
         REQUIRE (image.isValid());
         CHECK (image.getWidth() == 2136);
         CHECK (image.getHeight() == 428);

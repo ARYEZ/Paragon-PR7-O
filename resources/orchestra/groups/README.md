@@ -18,6 +18,12 @@ its strings in pearl), CHOIR (five robed singers, soprano to bass, gold folders,
 speakers with their cones kept clear, a lightning strike sending shockwave rings over the floor, a riser) follow too (the
 owner: "Build it all"): all seven in Orbitron now.
 
+`solo_violin.jpg` (0.23.0; the owner: "specific artwork for solo instruments like the lewis Pyle violin ... the grid theme
+that the groups use but with this style image", then "build it exactly like your mockup"): one violin tilted on the Tron
+floor (mock-up B's look), bright circuits and a chip inside, its strings beams, the bow a blade of light, HUD brackets
+and its open strings (G3 D4 A4 E5), lettered SOLO VIOLIN. The plugin shows it instead of STRINGS for one solo violin
+(`orchestra::soloOf`). `art.py` writes `solo_violin.html` beside the groups; `render.js` shoots it too.
+
 The lettering uses Google Fonts under the SIL Open Font Licence (Cinzel, Russo One, Michroma, Bebas Neue, Audiowide,
 Cormorant Garamond, Orbitron), baked into the pictures: the fonts themselves aren't in the plugin.
 

@@ -447,6 +447,48 @@ def fx_hits():
         s += beams(xs, top, color) + drawn
     return fade_defs("fxh") + f'<g mask="url(#fxhFade)">{s}</g>'
 
+# ---- SOLO VIOLIN (0.23.0; the owner: "specific artwork for solo instruments like the lewis Pyle violin ... the grid theme
+# that the groups use but with this style image", of mock-up B's tilted circuit instrument; "build it exactly like your
+# mockup"): one violin tilted on the Tron floor, circuits and a chip inside, its strings beams, the bow a blade of light,
+# HUD brackets and its open strings. Shown instead of STRINGS for a solo violin (orchestra::soloOf).
+def solo_violin():
+    cx, top, h, tilt = 1050, 80, 118, -16
+    pivot = f"{cx} {top + h * 0.55:.0f}"
+    r = random.Random(11)
+    traces = []
+    for _ in range(46):
+        x, y = r.uniform(cx - 0.4 * h, cx + 0.4 * h), r.uniform(top + 6, top + h - 6)
+        d = f"M{x:.0f},{y:.0f}"
+        for _ in range(r.randint(2, 4)):
+            if r.random() < 0.5: x += r.choice([-1, 1]) * r.uniform(6, 0.2 * h)
+            else: y += r.choice([-1, 1]) * r.uniform(5, 0.15 * h)
+            d += f" L{x:.0f},{y:.0f}"
+        traces.append(f'<path d="{d}"/><circle cx="{x:.0f}" cy="{y:.0f}" r="2.3" fill="{GOLD}" stroke="none"/>')
+    t = "".join(traces)
+    k = h / 133.0
+    circuits = (f'<defs><clipPath id="solBody"><path d="{body(cx, top, h, 0.1)}"/></clipPath></defs><g clip-path="url(#solBody)">'
+                f'<g filter="url(#glow6)" stroke="{GOLD}" stroke-width="2.2" fill="none" opacity="0.55">{t}</g>'
+                f'<g stroke="{GOLD}" stroke-width="1.2" fill="none" opacity="0.95">{t}</g></g>'
+                f'<rect x="{cx-11*k:.1f}" y="{top+84*k:.1f}" width="{22*k:.1f}" height="{15*k:.1f}" rx="2" fill="#2a0c12" stroke="{GOLD}" stroke-width="1.2"/>')
+    xs = [cx - 4.5 * k + i * 3 * k for i in range(4)]
+    beams = "".join(f'<line x1="{x:.1f}" y1="-60" x2="{x:.1f}" y2="{top + 119 * k:.1f}"/>' for x in xs)
+    beam = f'<g filter="url(#glow6)" stroke="{PINK}" stroke-width="2.6" opacity="0.45">{beams}</g><g stroke="{PEARL}" stroke-width="0.8" opacity="0.7">{beams}</g>'
+    violin = beam + circuits + instrument(cx, top, h, RED, neck=0.42)
+    s = stage("sol")
+    # its reflection in the floor (as the groups' instruments have), then the violin, tilted as mock-up B's cello
+    s += f'<g transform="translate(0,{2*HZ}) scale(1,-1)" opacity="0.14"><g transform="rotate({-tilt} {pivot})">{instrument(cx, top, h, RED, neck=0.42, inner=False)}</g></g>'
+    s += f'<g transform="rotate({tilt} {pivot})">{violin}</g>'
+    # the bow: a blade of light across the strings
+    s += neon('<path d="M884,192 L1222,72"/>', GOLD, 2.2) + neon('<path d="M880,198 L1224,80"/>', ORANGE, 0.9)
+    # HUD brackets and readouts (the violin's open strings)
+    hud = 'M900,40 L900,24 L928,24 M1172,24 L1200,24 L1200,40 M900,196 L900,208 L928,208 M1172,208 L1200,208 L1200,196'
+    s += neon(f'<path d="{hud}"/>', PINK, 1.2)
+    txt = 'font-family:Michroma; font-size:9px; letter-spacing:2px; fill:' + PEARL
+    s += (f'<text x="1222" y="52" style="{txt}" opacity="0.8">G3 · D4 · A4 · E5</text>'
+          f'<text x="1222" y="68" style="{txt}" opacity="0.55">SOLO // 4 STR</text>'
+          f'<text x="1222" y="198" style="{txt}" opacity="0.55">LEADER\'S CHAIR</text>')
+    return fade_defs("sol") + f'<g mask="url(#solFade)">{s}</g>'
+
 GROUPS = [
     ("STRINGS", strings, "font-family:Orbitron; font-weight:900; letter-spacing:8px; font-size:80px;", f"linear-gradient(180deg,{PEARL},{PINK} 55%,{RED})"),
     ("BRASS", brass, "font-family:Orbitron; font-weight:900; letter-spacing:8px; font-size:80px;", f"linear-gradient(180deg,{PEARL},{PINK} 55%,{RED})"),
@@ -487,3 +529,6 @@ if __name__ == "__main__":
     css = CSS + " body{margin:0;padding:0;} .banner{border:none;border-radius:0;}"
     for i, g in enumerate(GROUPS):
         (out / f"{NAMES[i]}.html").write_text(f'<html><head><style>{css}</style></head><body>{LINEG}{banner(i, *g)}</body></html>')
+    solo = banner(0, "SOLO VIOLIN", solo_violin, "font-family:Orbitron; font-weight:900; letter-spacing:8px; font-size:54px;",
+                  f"linear-gradient(180deg,{PEARL},{PINK} 55%,{RED})")
+    (out / "solo_violin.html").write_text(f'<html><head><style>{css}</style></head><body>{LINEG}{solo}</body></html>')

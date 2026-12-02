@@ -58,7 +58,8 @@ juce_add_binary_data(ParagonX1Orchestra
         resources/orchestra/groups/percussion.jpg
         resources/orchestra/groups/keys.jpg
         resources/orchestra/groups/choir.jpg
-        resources/orchestra/groups/fx.jpg)
+        resources/orchestra/groups/fx.jpg
+        resources/orchestra/groups/solo_violin.jpg)
 
 target_sources(ParagonX1
     PRIVATE

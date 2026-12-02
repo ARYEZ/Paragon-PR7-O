@@ -678,6 +678,14 @@ tools, which need the owner's riffs)
   riser); shared `scene` / `ell`. All seven groups in Orbitron; the old scenes and their fonts' use gone (the
   @font-face lines stay). The glockenspiel is drawn in KEYS & HARP though `library::sectionOf` files it under percussion
   (the owner was told). Mock-ups: `/tmp/claude-0/mock/mockups3.py`.
+- **SOLO VIOLIN** (the owner, with a screenshot of mock-up B: "specific artwork for solo instruments like the lewis Pyle
+  violin where we use the grid theme ... with this style image"; after the mock-up: "build it exactly like your mockup",
+  the bow kept): art.py's `solo_violin()` (one violin tilted -16 degrees, circuits + chip, beams, the bow, HUD brackets,
+  "G3 · D4 · A4 · E5", "SOLO // 4 STR", "LEADER'S CHAIR") -> `solo_violin.jpg` (BinaryData `solo_violin_jpg`).
+  `GroupArt`: `orchestra::Solo { none, violin }`, `soloOf (instrument)` (one file, never a section: `library::instrumentOf`
+  says "Solo Violin", or a name with "pyle" and "violin"), `soloName`, `pictureFor (Solo)`; `GroupArt::setGroup (group,
+  solo)` / `getSolo`; the face screen's group line reads "SOLO VIOLIN". Other solo instruments (cello, trumpet, flute...)
+  could follow the same way: not asked yet. Mock-up: `/tmp/claude-0/mock/mockup4.py`.
 
 ## The plan (`PR7-O PLAN.md`), next
 

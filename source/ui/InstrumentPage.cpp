@@ -543,14 +543,15 @@ void InstrumentPage::updateScreen()
     faceScreen.name = current.name.toUpperCase();
     faceScreen.modified = processor.isRigModified();
     const auto group = orchestra::groupOf (shownFile);
+    const auto solo = orchestra::soloOf (shownFile);
     if (shownLoading)
         faceScreen.group = "LOADING " + juce::String (juce::roundToInt (processor.getLoadProgress() * 100.0)) + "%";
     else if (group.has_value())
-        faceScreen.group = orchestra::groupName (*group);
+        faceScreen.group = solo != orchestra::Solo::none ? orchestra::soloName (solo) : orchestra::groupName (*group);
     else
         faceScreen.group = "NO INSTRUMENT";
     face.setScreen (faceScreen);
-    art.setGroup (group);
+    art.setGroup (group, solo);
 }
 
 InstrumentPage::~InstrumentPage()
