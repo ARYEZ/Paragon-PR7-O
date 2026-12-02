@@ -2,7 +2,8 @@
 # wide neon banners, our own scenes drawn as SVG, each group's name in its own lettering (Google Fonts, SIL Open Font
 # Licence: Cinzel, Russo One, Michroma, Bebas Neue, Audiowide, Cormorant Garamond, Orbitron; baked into the pictures).
 # 0.23.0: STRINGS is "Grid + Lasers" (the owner chose it from four mock-ups), lettered in Orbitron; BRASS and WOODWINDS
-# follow it (the owner: "in the same style now so they all match", with STRINGS' bright circuits inside the instruments).
+# follow it (the owner: "in the same style now so they all match", with STRINGS' bright circuits inside the instruments),
+# then PERCUSSION, KEYS & HARP, CHOIR and FX & HITS ("Build it all"): all seven in Orbitron now.
 # python3 art.py <google-fonts ofl folder> <out folder>: writes <group>.html; render.js shoots them, then the JPEGs.
 import random, math, sys, os, pathlib
 F = "file://" + os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "gfonts/ofl")
@@ -290,60 +291,170 @@ def strings():
         s += f'<g transform="translate(0,{2*hz}) scale(1,-1)" opacity="0.16">{instrument(cx, top, h, c, inner=False)}</g>'
     return defs + f'<g mask="url(#strFade)">{s}</g>'
 
-def percussion():
-    s = grid(760, 1424, 236, 49, RED)
-    rings = ''.join(f'<ellipse cx="1110" cy="120" rx="{150+i*45}" ry="{36+i*11}" opacity="{0.8-i*0.2}"/>' for i in range(3))
-    drum = ('<ellipse cx="1110" cy="120" rx="110" ry="28"/>'
-            '<path d="M1000,120 C1004,190 1060,222 1110,222 C1160,222 1216,190 1220,120"/>'
-            '<path d="M1040,205 L1025,238 M1180,205 L1195,238 M1110,222 L1110,240"/>')
-    mallets = '<line x1="1010" y1="30" x2="1090" y2="112"/><line x1="1215" y1="30" x2="1135" y2="112"/><circle cx="1006" cy="26" r="9"/><circle cx="1219" cy="26" r="9"/>'
-    spark = ''.join(f'<line x1="{1110+30*math.cos(a):.0f}" y1="{108+10*math.sin(a):.0f}" x2="{1110+70*math.cos(a):.0f}" y2="{108+24*math.sin(a):.0f}"/>' for a in [i*math.pi/6 for i in range(12)])
-    return s + neon(rings, PINK, 1.0) + neon(drum, ORANGE, 2.4) + neon(mallets, GOLD, 2.0) + neon(spark, PEARL, 1.0)
+B = HZ - 2
 
-def keys():
-    s = ''
-    # keys in perspective along the floor
-    ks = ''
-    for i in range(16):
-        x = 820 + i * 38
-        ks += f'<path d="M{x},{238} L{x+36},{238} L{x+30+ (i-8)*2},{285} L{x-6+(i-8)*2},{285} Z"/>'
-    blacks = ''.join(f'<rect x="{820 + i*38 + 26}" y="238" width="20" height="22" fill="{RED}" opacity="0.5"/>' for i in range(15) if i % 7 not in (2, 6))
-    harp = ('<path d="M1080,228 L1080,30 C1140,20 1180,60 1230,52 C1270,46 1290,30 1310,40 L1150,228 Z"/>')
-    strs = ''.join(f'<line x1="{1080 + i*7}" y1="{34 + i*1.5:.0f}" x2="{1080 + i*7*0.36:.0f}" y2="226"/>' for i in range(1, 30))
-    strs = ''.join(f'<line x1="{1088+i*8}" y1="{36 - (6 if i>10 else 0) + (0 if i<20 else 4)}" x2="{1088+i*2.6:.0f}" y2="224"/>' for i in range(0, 26))
-    return s + f'<g stroke="{PINK}" stroke-width="1.2" fill="none" opacity="0.7">{ks}</g>{blacks}' + f'<g stroke="{PEARL}" stroke-width="0.7" opacity="0.6">{strs}</g>' + neon(harp, ORANGE, 2.4)
+def ell(cx, cy, rx, ry):
+    return f"M{cx-rx},{cy} a{rx},{ry} 0 1,0 {2*rx},0 a{rx},{ry} 0 1,0 {-2*rx},0 Z"
 
-def choir():
-    s = ''
-    # a gothic window, light pouring down, rows of singers
-    arch = 'M1060,230 L1060,110 C1060,50 1110,20 1140,10 C1170,20 1220,50 1220,110 L1220,230'
-    inner = 'M1090,230 L1090,115 C1090,75 1120,50 1140,42 C1160,50 1190,75 1190,115 L1190,230 M1140,42 L1140,230 M1090,140 L1190,140'
-    rose = '<circle cx="1140" cy="95" r="20"/>' + ''.join(f'<line x1="1140" y1="95" x2="{1140+20*math.cos(a):.0f}" y2="{95+20*math.sin(a):.0f}"/>' for a in [i*math.pi/4 for i in range(8)])
-    light = f'<path d="M1092,230 L1188,230 L1330,285 L950,285 Z" fill="{GOLD}" opacity="0.12"/>'
-    singers = ''
-    for row, (y, n, r) in enumerate([(250, 9, 9), (270, 11, 10)]):
-        for i in range(n):
-            x = 1140 + (i - (n - 1) / 2) * (r * 3.2)
-            singers += f'<circle cx="{x:.0f}" cy="{y - r*1.6:.0f}" r="{r*0.55:.1f}"/><path d="M{x - r:.0f},{y+6} C{x - r:.0f},{y - r*0.8:.0f} {x + r:.0f},{y - r*0.8:.0f} {x + r:.0f},{y+6}"/>'
-    spires = '<path d="M980,230 L980,120 L995,90 L1010,120 L1010,230 M1270,230 L1270,120 L1285,90 L1300,120 L1300,230"/>'
-    return s + light + neon(spires, RED, 1.4) + neon(f'<path d="{arch}"/>', ORANGE, 2.4) + neon(f'<path d="{inner}"/>{rose}', PINK, 1.6) + neon(singers, PEARL, 1.1)
+def scene(tag, items):
+    s = stage(tag)
+    for drawn, xs, top, color in items:
+        s += beams(xs, top, color) + drawn
+    return fade_defs(tag) + f'<g mask="url(#{tag}Fade)">{s}</g>'
 
-def fx():
-    s = grid(760, 1424, 236, 49, PINK)
-    rays = ''.join(f'<line x1="{1130+18*math.cos(a):.0f}" y1="{120+18*math.sin(a):.0f}" x2="{1130+(150 if i%2 else 95)*math.cos(a):.0f}" y2="{120+(150 if i%2 else 95)*math.sin(a)*0.75:.0f}"/>' for i, a in enumerate([k*math.pi/12 for k in range(24)]))
-    rings = ''.join(f'<ellipse cx="1130" cy="120" rx="{40+i*38}" ry="{30+i*28}" opacity="{0.9-i*0.22}"/>' for i in range(4))
-    bolt = '<path d="M1000,20 L1030,80 L1012,84 L1050,150"/><path d="M1270,30 L1245,85 L1262,88 L1225,150"/>'
-    core = f'<circle cx="1130" cy="120" r="16" fill="{PEARL}" opacity="0.9"/>'
-    return s + neon(rings, RED, 1.2) + neon(rays, ORANGE, 1.6) + neon(bolt, GOLD, 2.2) + core
+# ---- PERCUSSION (0.23.0): snare, timpani, gong, bass drum; circuits inside each ----
+def snare(cx, b):
+    t = b - 44
+    p = (f'<ellipse cx="{cx}" cy="{t}" rx="22" ry="4"/><path d="M{cx-22},{t} L{cx-22},{t+16} A22,4 0 0,0 {cx+22},{t+16} L{cx+22},{t}"/>'
+         f'<path d="M{cx},{t+20} L{cx},{b-14} M{cx},{b-14} L{cx-16},{b} M{cx},{b-14} L{cx+16},{b} M{cx},{b-14} L{cx},{b}"/>')
+    rods = "".join(f"M{x},{t+3} L{x},{t+17} " for x in (cx-16, cx-8, cx, cx+8, cx+16))
+    g = gold(f'<path d="{rods} M{cx-26},{t-22} L{cx+4},{t-3} M{cx+26},{t-22} L{cx-4},{t-3}"/>', [(cx-26, t-22, 2.2), (cx+26, t-22, 2.2)])
+    c = circuit(f"M{cx-21},{t+1} L{cx+21},{t+1} L{cx+21},{t+16} L{cx-21},{t+16} Z", cx-21, cx+21, t+2, t+16, 8, 41, 10, 6)
+    return placed(p, PINK) + c + g, [cx-9, cx-3, cx+3, cx+9], t, PINK
+
+def timpano(cx, b):
+    t = b - 66
+    bowl = f"M{cx-36},{t} C{cx-36},{t+44} {cx+36},{t+44} {cx+36},{t}"
+    p = (f'<ellipse cx="{cx}" cy="{t}" rx="36" ry="6"/><path d="{bowl}"/>'
+         f'<path d="M{cx-22},{t+28} L{cx-28},{b} M{cx+22},{t+28} L{cx+28},{b} M{cx},{t+33} L{cx},{b-4}"/><ellipse cx="{cx}" cy="{b-1}" rx="30" ry="3"/>')
+    lugs = [(cx + 34 * math.cos(a), t + 2 + 6 * math.sin(a), 1.9) for a in [k * math.pi / 5 for k in range(6)]]
+    g = gold(f'<path d="M{cx+8},{t-30} L{cx+20},{t-4} M{cx-30},{t-26} L{cx-14},{t-4}"/>', lugs + [(cx+8, t-30, 2.6), (cx-30, t-26, 2.6)])
+    c = circuit(bowl + f" Q{cx},{t+5} {cx-36},{t} Z", cx-34, cx+34, t+3, t+32, 22, 42, 12, 8)
+    return placed(p, PINK) + c + g, [cx-15, cx-5, cx+5, cx+15], t, PINK
+
+def gong(cx, b):
+    t, cy, r = b - 156, b - 84, 48
+    p = (f'<path d="M{cx-58},{b} L{cx-58},{t} L{cx+58},{t} L{cx+58},{b} M{cx-70},{b} L{cx-46},{b} M{cx+46},{b} L{cx+70},{b}"/>'
+         f'<circle cx="{cx}" cy="{cy}" r="{r}"/><circle cx="{cx}" cy="{cy}" r="{r-6}" opacity="0.5"/>'
+         f'<path d="M{cx-30},{t} L{cx-20},{cy-r+4} M{cx+30},{t} L{cx+20},{cy-r+4}"/>')
+    g = gold(f'<circle cx="{cx}" cy="{cy}" r="13"/><path d="M{cx+62},{b-40} L{cx+40},{cy+10}"/>', [(cx+40, cy+10, 4)])
+    c = circuit(ell(cx, cy, r-2, r-2), cx-r, cx+r, cy-r, cy+r, 34, 43, 14, 12)
+    return placed(p, RED) + c + g, [cx-9, cx-3, cx+3, cx+9], t, RED
+
+def bass_drum(cx, b):
+    cy, r = b - 64, 58
+    p = (f'<circle cx="{cx}" cy="{cy}" r="{r}"/><path d="M{cx},{cy-r} L{cx+12},{cy-r+2} A{r-2},{r} 0 0,1 {cx+12},{cy+r-2} L{cx},{cy+r}"/>'
+         f'<path d="M{cx-34},{cy+46} L{cx-44},{b} M{cx+34},{cy+46} L{cx+48},{b} M{cx-50},{b} L{cx+54},{b}"/>')
+    lugs = [(cx + (r - 3) * math.cos(a), cy + (r - 3) * math.sin(a), 1.9) for a in [k * math.pi / 6 for k in range(12)]]
+    g = gold(f'<path d="M{cx+50},{cy-90} L{cx+20},{cy-20}"/>', lugs + [(cx+20, cy-20, 4.5)])
+    c = circuit(ell(cx, cy, r-5, r-5), cx-r, cx+r, cy-r, cy+r, 40, 44, 16, 14)
+    return placed(p, ORANGE) + c + g, [cx-15, cx-5, cx+5, cx+15], cy - r, ORANGE
+
+def percussion_scene():
+    return scene("prc", [snare(880, B), timpano(962, B), gong(1078, B), bass_drum(1208, B)])
+
+# ---- KEYS & HARP (0.23.0): glockenspiel, celesta, grand piano (lid up), harp (its strings pearl) ----
+def glock(cx, b):
+    t = b - 50
+    p = (f'<path d="M{cx-26},{t} L{cx+26},{t} L{cx+22},{t+12} L{cx-22},{t+12} Z"/>'
+         f'<path d="M{cx-16},{t+12} L{cx-20},{b} M{cx+16},{t+12} L{cx+20},{b} M{cx-18},{b-16} L{cx+18},{b-16}"/>')
+    bars = "".join(f"M{cx-22+i*4.4:.1f},{t+2} L{cx-21+i*4.2:.1f},{t+10-i*0.3:.1f} " for i in range(11))
+    g = gold(f'<path d="{bars} M{cx-30},{t-22} L{cx-6},{t-2} M{cx+30},{t-22} L{cx+8},{t-2}"/>', [(cx-30, t-22, 2.4), (cx+30, t-22, 2.4)])
+    return placed(p, PINK) + g, [cx-9, cx-3, cx+3, cx+9], t, PINK
+
+def celesta(cx, b):
+    t = b - 76
+    p = (f'<rect x="{cx-26}" y="{t}" width="52" height="46" rx="2"/><path d="M{cx-30},{t+46} L{cx+30},{t+46} L{cx+30},{t+54} L{cx-30},{t+54} Z"/>'
+         f'<path d="M{cx-24},{t+54} L{cx-24},{b} M{cx+24},{t+54} L{cx+24},{b} M{cx-10},{t} L{cx-14},{t-10} L{cx+14},{t-10} L{cx+10},{t}"/>')
+    ks = "".join(f"M{cx-28+i*4},{t+47} L{cx-28+i*4},{t+53} " for i in range(15))
+    g = gold(f'<path d="{ks}"/>', [(cx-8, b-6, 2.2), (cx+8, b-6, 2.2)])
+    c = circuit(f"M{cx-25},{t+1} L{cx+25},{t+1} L{cx+25},{t+45} L{cx-25},{t+45} Z", cx-25, cx+25, t+2, t+45, 22, 51, 12, 10)
+    return placed(p, PINK) + c + g, [cx-9, cx-3, cx+3, cx+9], t - 10, PINK
+
+def grand(cx, b):
+    top, lid = b - 60, b - 118
+    p = (f'<path d="M{cx-58},{top} L{cx+58},{top} L{cx+58},{top+18} L{cx-58},{top+18} Z"/>'
+         f'<path d="M{cx-56},{top} L{cx+46},{lid} L{cx+58},{top}"/><path d="M{cx+20},{top} L{cx+32},{lid+18}" stroke-width="1"/>'
+         f'<path d="M{cx-72},{top+8} L{cx-58},{top+8} L{cx-58},{top+16} L{cx-72},{top+16} Z"/>'
+         f'<path d="M{cx-52},{top+18} L{cx-52},{b} M{cx+52},{top+18} L{cx+52},{b} M{cx},{top+18} L{cx},{b-12} M{cx-6},{b-12} L{cx+6},{b-12} L{cx+4},{b} L{cx-4},{b} Z"/>')
+    ks = "".join(f"M{cx-71+i*3},{top+9} L{cx-71+i*3},{top+15} " for i in range(5))
+    g = gold(f'<path d="{ks}"/>', [(cx-62, top-20, 0)])
+    lidclip = f"M{cx-52},{top-1} L{cx+45},{lid+4} L{cx+56},{top-1} Z M{cx-57},{top+1} L{cx+57},{top+1} L{cx+57},{top+17} L{cx-57},{top+17} Z"
+    c = circuit(lidclip, cx-55, cx+56, lid+4, top+17, 40, 52, 16, 10)
+    return placed(p, RED) + c + g, [cx+28, cx+34, cx+40, cx+46], lid, RED
+
+def harp(cx, b):
+    t = b - 158
+    col = f"M{cx-36},{b-6} L{cx-36},{t+10}"
+    neck = f"M{cx-36},{t+10} C{cx-28},{t-6} {cx-8},{t+2} {cx+4},{t+18} C{cx+16},{t+32} {cx+30},{t+30} {cx+40},{t+24}"
+    box = f"M{cx+40},{t+24} L{cx+46},{t+30} L{cx-18},{b-6} L{cx-28},{b-8} Z"
+    p = (f'<path d="{col}"/><path d="{neck}"/><path d="{box}"/><path d="M{cx-44},{b} L{cx-10},{b} L{cx-14},{b-8} L{cx-40},{b-8} Z"/>'
+         f'<circle cx="{cx-36}" cy="{t+6}" r="5"/>')
+    strs = ""
+    for i in range(14):
+        x = cx - 30 + i * 5
+        yt = t + 8 + (i / 13) ** 1.3 * 18 + (6 * math.sin(i / 13 * math.pi))
+        yb = (b - 7) - (x - (cx - 23)) * ((b - 7 - (t + 27)) / (cx + 43 - (cx - 23)))
+        if yb > yt: strs += f'<line x1="{x}" y1="{yt:.1f}" x2="{x}" y2="{yb:.1f}"/>'
+    c = circuit(box, cx-28, cx+46, t+24, b-6, 48, 53, 7, 12)
+    return (placed(p, ORANGE) + f'<g stroke="{PEARL}" stroke-width="0.7" opacity="0.55">{strs}</g>' + c,
+            [cx-30, cx-22, cx-14, cx-6], t + 2, ORANGE)
+
+def keys_harp():
+    return scene("kys", [glock(878, B), celesta(950, B), grand(1072, B), harp(1210, B)])
+
+# ---- CHOIR (0.23.0): five robed singers, soprano to bass, before a faint gothic arch ----
+def singer(cx, b, h, color, seed):
+    hr = h * 0.085
+    hy = b - h + hr
+    sh = b - h * 0.78
+    robe = (f"M{cx-h*0.07:.1f},{sh-4:.1f} Q{cx-h*0.16:.1f},{sh:.1f} {cx-h*0.17:.1f},{sh+h*0.12:.1f} L{cx-h*0.22:.1f},{b} L{cx+h*0.22:.1f},{b} "
+            f"L{cx+h*0.17:.1f},{sh+h*0.12:.1f} Q{cx+h*0.16:.1f},{sh:.1f} {cx+h*0.07:.1f},{sh-4:.1f} Z")
+    p = f'<circle cx="{cx}" cy="{hy:.1f}" r="{hr:.1f}"/><path d="{robe}"/>'
+    fy = sh + h * 0.14
+    g = gold(f'<path d="M{cx-h*0.11:.1f},{fy:.1f} L{cx+h*0.11:.1f},{fy-3:.1f} L{cx+h*0.11:.1f},{fy+h*0.13:.1f} L{cx-h*0.11:.1f},{fy+h*0.16:.1f} Z"/>', [])
+    c = circuit(robe, cx-h*0.22, cx+h*0.22, sh, b-2, int(h / 4.5), seed, h*0.14, h*0.1)
+    return placed(p, color) + c + g, [cx-4.5, cx-1.5, cx+1.5, cx+4.5], hy - hr, color
+
+def choir_scene():
+    arch = (f'<path d="M940,{HZ} L940,120 C940,60 1010,26 1045,14 C1080,26 1150,60 1150,120 L1150,{HZ} '
+            f'M975,{HZ} L975,124 C975,84 1020,54 1045,46 C1070,54 1115,84 1115,124 L1115,{HZ}"/>')
+    behind = f'<g opacity="0.3">{neon(arch, RED, 1.2)}</g>'
+    items = [singer(880, B, 84, PINK, 61), singer(955, B, 92, PINK, 62), singer(1040, B, 100, RED, 63),
+             singer(1125, B, 106, RED, 64), singer(1210, B, 114, ORANGE, 65)]
+    s = stage("chr") + behind
+    for drawn, xs, top, color in items:
+        s += beams(xs, top, color) + drawn
+    return fade_defs("chr") + f'<g mask="url(#chrFade)">{s}</g>'
+
+# ---- FX & HITS (0.23.0): two speakers, a lightning strike, shockwaves on the floor, a riser ----
+def speaker(cx, b, h, color, seed):
+    w = h * 0.62
+    t = b - h
+    p = (f'<rect x="{cx-w/2:.1f}" y="{t:.1f}" width="{w:.1f}" height="{h}" rx="3"/>'
+         f'<circle cx="{cx}" cy="{b-h*0.32:.1f}" r="{h*0.22:.1f}"/><circle cx="{cx}" cy="{b-h*0.32:.1f}" r="{h*0.08:.1f}"/>'
+         f'<circle cx="{cx}" cy="{t+h*0.2:.1f}" r="{h*0.08:.1f}"/>')
+    rect = f"M{cx-w/2+1:.1f},{t+1:.1f} L{cx+w/2-1:.1f},{t+1:.1f} L{cx+w/2-1:.1f},{b-1} L{cx-w/2+1:.1f},{b-1} Z"
+    c = circuit(rect, cx-w/2, cx+w/2, t+2, b-2, int(h / 3.5), seed, h*0.18, h*0.12)
+    g = gold("", [(cx, b-h*0.32, h*0.03), (cx, t+h*0.2, h*0.025)])
+    clear = (f'<circle cx="{cx}" cy="{b-h*0.32:.1f}" r="{h*0.22+2:.1f}" fill="#1a0b0f"/>'
+             f'<circle cx="{cx}" cy="{t+h*0.2:.1f}" r="{h*0.08+2:.1f}" fill="#1a0b0f"/>')
+    return c + clear + placed(p, color) + g, [cx-w*0.3, cx-w*0.1, cx+w*0.1, cx+w*0.3], t, color
+
+def fx_hits():
+    s = stage("fxh")
+    hit = 1068
+    rings = "".join(f'<ellipse cx="{hit}" cy="{HZ+8+i*7}" rx="{40+i*46}" ry="{6+i*6}" opacity="{0.95-i*0.17:.2f}"/>' for i in range(5))
+    s += neon(rings, PINK, 1.3)
+    riser = "M930," + str(B - 70) + " " + " ".join(f"L{930+i*2.4:.1f},{B-70 - math.sin(i*0.32*(1+i/70))*(2+i*0.32):.1f}" for i in range(120))
+    s += f'<g opacity="0.75">{neon(f"<path d=\"{riser}\"/>", RED, 1.1)}</g>'
+    bolt = f'M{hit+30},-10 L{hit-8},{60} L{hit+12},{66} L{hit-18},{140} L{hit+4},{144} L{hit-6},{HZ}'
+    s += f'<g filter="url(#glow6)" stroke="{PEARL}" stroke-width="7" fill="none" opacity="0.5"><path d="{bolt}"/></g>'
+    s += neon(f'<path d="{bolt}"/>', GOLD, 2.4) + f'<path d="{bolt}" stroke="{PEARL}" stroke-width="1" fill="none"/>'
+    spark = "".join(f'<line x1="{hit+10*math.cos(a):.1f}" y1="{HZ-2+5*math.sin(a):.1f}" x2="{hit+34*math.cos(a):.1f}" y2="{HZ-2+14*math.sin(a):.1f}"/>' for a in [k*math.pi/8 for k in range(9, 16)])
+    s += neon(spark, GOLD, 1.4) + f'<circle cx="{hit-6}" cy="{HZ-1}" r="6" fill="{PEARL}" opacity="0.9"/>'
+    for drawn, xs, top, color in (speaker(888, B, 82, PINK, 71), speaker(1222, B, 122, ORANGE, 72)):
+        s += beams(xs, top, color) + drawn
+    return fade_defs("fxh") + f'<g mask="url(#fxhFade)">{s}</g>'
 
 GROUPS = [
     ("STRINGS", strings, "font-family:Orbitron; font-weight:900; letter-spacing:8px; font-size:80px;", f"linear-gradient(180deg,{PEARL},{PINK} 55%,{RED})"),
     ("BRASS", brass, "font-family:Orbitron; font-weight:900; letter-spacing:8px; font-size:80px;", f"linear-gradient(180deg,{PEARL},{PINK} 55%,{RED})"),
     ("WOODWINDS", woodwinds, "font-family:Orbitron; font-weight:900; letter-spacing:8px; font-size:64px;", f"linear-gradient(180deg,{PEARL},{PINK} 55%,{RED})"),
-    ("PERCUSSION", percussion, "font-family:Bebas; letter-spacing:6px; font-size:104px;", f"linear-gradient(180deg,#ffd27a,{ORANGE} 50%,{PINK})"),
-    ("KEYS & HARP", keys, "font-family:Audiowide; letter-spacing:4px; font-size:66px;", f"linear-gradient(90deg,{PINK},{GOLD})"),
-    ("CHOIR", choir, "font-family:Cormorant; font-weight:500; letter-spacing:22px; font-size:96px;", f"linear-gradient(90deg,{PEARL},{PINK} 70%)"),
-    ("FX & HITS", fx, "font-family:Orbitron; font-weight:900; letter-spacing:4px; font-size:76px;", f"linear-gradient(180deg,{PEARL},{PINK} 60%,{RED})"),
+    ("PERCUSSION", percussion_scene, "font-family:Orbitron; font-weight:900; letter-spacing:8px; font-size:56px;", f"linear-gradient(180deg,{PEARL},{PINK} 55%,{RED})"),
+    ("KEYS &amp; HARP", keys_harp, "font-family:Orbitron; font-weight:900; letter-spacing:8px; font-size:54px;", f"linear-gradient(180deg,{PEARL},{PINK} 55%,{RED})"),
+    ("CHOIR", choir_scene, "font-family:Orbitron; font-weight:900; letter-spacing:8px; font-size:80px;", f"linear-gradient(180deg,{PEARL},{PINK} 55%,{RED})"),
+    ("FX &amp; HITS", fx_hits, "font-family:Orbitron; font-weight:900; letter-spacing:8px; font-size:66px;", f"linear-gradient(180deg,{PEARL},{PINK} 55%,{RED})"),
 ]
 
 def banner(i, name, scene, style, fill, w=1424, h=285):

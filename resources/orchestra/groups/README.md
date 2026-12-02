@@ -13,6 +13,10 @@ BRASS and WOODWINDS follow it (the owner: "in the same style now so they all mat
 strings has"): trumpet (drawn 1.3x: at true scale it was too small to read), horn, trombone, tuba bells up; flute, oboe,
 clarinet, bassoon standing; each with STRINGS' gold circuits clipped inside it (`circuit`), gold valves / key pads, laser
 beams up from the bells and tubes, reflections and trails; lettered in Orbitron (BRASS 80 px, WOODWINDS 64 px).
+PERCUSSION (snare, timpani, gong, bass drum), KEYS & HARP (glockenspiel, celesta, grand piano with its lid up, harp with
+its strings in pearl), CHOIR (five robed singers, soprano to bass, gold folders, a faint gothic arch) and FX & HITS (two
+speakers with their cones kept clear, a lightning strike sending shockwave rings over the floor, a riser) follow too (the
+owner: "Build it all"): all seven in Orbitron now.
 
 The lettering uses Google Fonts under the SIL Open Font Licence (Cinzel, Russo One, Michroma, Bebas Neue, Audiowide,
 Cormorant Garamond, Orbitron), baked into the pictures: the fonts themselves aren't in the plugin.

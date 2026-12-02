@@ -658,7 +658,7 @@ tools, which need the owner's riffs)
   `section::describe (instrument)` (its name has "violin" but not "solo"). THE SOUNDS mentions it. Test RigTests "0.22.0:
   the Pyle violin..." (an invented stand-in under the real names). Not checked: listening.
 
-## Next release (unreleased): STRINGS', BRASS' and WOODWINDS' new artwork, "Grid + Lasers" (the owner: "the violin here is kind of boring ... more cyberpunk or tron inspired"; of four mock-ups, A's grid with B's laser strings, "Make the circuits brighter ... tone the beams down ... drop the bow", then "Build it")
+## Next release (unreleased): every group's new artwork, "Grid + Lasers" (the owner: "the violin here is kind of boring ... more cyberpunk or tron inspired"; of four mock-ups, A's grid with B's laser strings, "Make the circuits brighter ... tone the beams down ... drop the bow", then "Build it")
 
 - `resources/orchestra/groups/art.py`: `strings()` redrawn (`BODY` / `body` / `instrument` / `floor` helpers: the violin
   family normalised from the old cello outline, a Tron floor to a vanishing point); the section on the floor (heights 38 /
@@ -671,7 +671,13 @@ tools, which need the owner's riffs)
   circuits like strings has"; "Build it"): art.py's `brass()` (trumpet x`TRUMPET_SCALE` 1.3, horn, trombone, tuba, bells up)
   and `woodwinds()` (flute, oboe, clarinet, bassoon), shared `stage` / `beams` / `placed` / `gold` / `circuit` (STRINGS'
   traces clipped inside a body); both lettered in Orbitron. `brass.jpg`, `woodwinds.jpg` regenerated; the other four
-  groups unchanged (same style offered, not asked).
+  groups unchanged at first.
+- Then the other four (the owner, after mock-ups: "Build it all"): `percussion_scene()` (snare, timpano, gong, bass_drum),
+  `keys_harp()` (glock, celesta, grand, harp: strings pearl, 48 traces in its narrow soundbox), `choir_scene()` (five
+  `singer`s, 84-114 px, a faint arch), `fx_hits()` (two `speaker`s, cones cleared over their circuits; the bolt, rings,
+  riser); shared `scene` / `ell`. All seven groups in Orbitron; the old scenes and their fonts' use gone (the
+  @font-face lines stay). The glockenspiel is drawn in KEYS & HARP though `library::sectionOf` files it under percussion
+  (the owner was told). Mock-ups: `/tmp/claude-0/mock/mockups3.py`.
 
 ## The plan (`PR7-O PLAN.md`), next
 
