@@ -100,36 +100,98 @@ juce::Image orchestra::pictureFor (library::Section s)
     return image;
 }
 
+namespace
+{
+    struct SoloInfo { orchestra::Solo solo; const char* instrument; const char* name; const char* resource; };
+    // By the library's instrument names ("Solo " + the singular; the plural for single wind players).
+    const SoloInfo solos[] = {
+        { orchestra::Solo::violin,   "Violin",   "SOLO VIOLIN",   "solo_violin_jpg" },
+        { orchestra::Solo::viola,    "Viola",    "SOLO VIOLA",    "solo_viola_jpg" },
+        { orchestra::Solo::cello,    "Cello",    "SOLO CELLO",    "solo_cello_jpg" },
+        { orchestra::Solo::bass,     "Bass",     "SOLO BASS",     "solo_bass_jpg" },
+        { orchestra::Solo::trumpet,  "Trumpet",  "SOLO TRUMPET",  "solo_trumpet_jpg" },
+        { orchestra::Solo::horn,     "Horn",     "SOLO HORN",     "solo_horn_jpg" },
+        { orchestra::Solo::trombone, "Trombone", "SOLO TROMBONE", "solo_trombone_jpg" },
+        { orchestra::Solo::flute,    "Flute",    "SOLO FLUTE",    "solo_flute_jpg" },
+        { orchestra::Solo::oboe,     "Oboe",     "SOLO OBOE",     "solo_oboe_jpg" },
+        { orchestra::Solo::clarinet, "Clarinet", "SOLO CLARINET", "solo_clarinet_jpg" },
+    };
+    static_assert (std::size (solos) == orchestra::numSolos);
+
+    const SoloInfo* infoOf (orchestra::Solo s)
+    {
+        for (const auto& i : solos)
+            if (i.solo == s)
+                return &i;
+        return nullptr;
+    }
+
+    // A name that says it's more than one player, or an organ's stop.
+    bool namesEnsemble (const juce::String& name, const juce::String& folder)
+    {
+        auto words = " " + name.toLowerCase().replaceCharacters ("-_()", "    ") + " ";
+        for (const auto* w : { " sec ", " section ", " ens ", " ensemble ", " a2 ", " a3 ", " a4 ", " tutti ",
+                               " trumpets ", " horns ", " trombones ", " flutes ", " oboes ", " clarinets " })
+            if (words.contains (w))
+                return true;
+        if (name.containsIgnoreCase ("ens-") || name.containsIgnoreCase ("ens ") || name.endsWithIgnoreCase ("ens"))
+            return true;
+        // Organ stops: "Great - Flute 4ft" in an "Organ" folder (a stop's length: a number, then "ft").
+        if (folder.containsIgnoreCase ("organ") || name.containsIgnoreCase ("organ"))
+            return true;
+        for (int i = 0; i + 2 < name.length() + 1; ++i)
+            if (juce::CharacterFunctions::isDigit (name[i]) && name.substring (i + 1).startsWithIgnoreCase ("ft"))
+                return true;
+        return false;
+    }
+}
+
 orchestra::Solo orchestra::soloOf (const juce::String& instrument)
 {
     if (instrument.trim().isEmpty() || sampler::section::isSection (instrument))
         return Solo::none;
     const auto [name, folder] = nameAndFolder (instrument);
     const auto label = sampler::section::labelOf (name);
-    if (library::instrumentOf (label, folder) == "Solo Violin")
-        return Solo::violin;
+    const auto said = library::instrumentOf (label, folder);
+    if (said.startsWith ("Solo "))
+    {
+        for (const auto& i : solos)
+            if (said.fromFirstOccurrenceOf ("Solo ", false, false) == i.instrument)
+                return i.solo;
+        return Solo::none;
+    }
     // The Pyle violin (downloads::pyle(), DS01): one player, its name "Lewis E Pyle Violin (Lite)".
     if (name.containsIgnoreCase ("pyle") && name.containsIgnoreCase ("violin"))
         return Solo::violin;
+    // Wind players: one to a part unless the name says otherwise.
+    static const std::pair<const char*, Solo> winds[] = { { "Trumpets", Solo::trumpet }, { "Horns", Solo::horn },
+                                                          { "Trombones", Solo::trombone }, { "Flutes", Solo::flute },
+                                                          { "Oboes", Solo::oboe }, { "Clarinets", Solo::clarinet } };
+    for (const auto& [word, solo] : winds)
+        if (said == word)
+            return namesEnsemble (label, folder) ? Solo::none : solo;
     return Solo::none;
 }
 
 juce::String orchestra::soloName (Solo s)
 {
-    return s == Solo::violin ? "SOLO VIOLIN" : juce::String();
+    const auto* i = infoOf (s);
+    return i != nullptr ? juce::String (i->name) : juce::String();
 }
 
 juce::Image orchestra::pictureFor (Solo s)
 {
-    if (s == Solo::none)
+    static std::map<Solo, juce::Image> cache;
+    const auto* info = infoOf (s);
+    if (info == nullptr)
         return {};
-    static const juce::Image violin = []
-    {
-        int size = 0;
-        const auto* data = OrchestraImages::getNamedResource ("solo_violin_jpg", size);
-        return data != nullptr ? inFamily (juce::ImageFileFormat::loadFrom (data, (size_t) size)) : juce::Image();
-    }();
-    return violin;
+    if (const auto it = cache.find (s); it != cache.end())
+        return it->second;
+    int size = 0;
+    const auto* data = OrchestraImages::getNamedResource (info->resource, size);
+    auto image = data != nullptr ? inFamily (juce::ImageFileFormat::loadFrom (data, (size_t) size)) : juce::Image();
+    cache[s] = image;
+    return image;
 }
 
 //==============================================================================

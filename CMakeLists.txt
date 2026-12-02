@@ -59,7 +59,16 @@ juce_add_binary_data(ParagonX1Orchestra
         resources/orchestra/groups/keys.jpg
         resources/orchestra/groups/choir.jpg
         resources/orchestra/groups/fx.jpg
-        resources/orchestra/groups/solo_violin.jpg)
+        resources/orchestra/groups/solo_violin.jpg
+        resources/orchestra/groups/solo_viola.jpg
+        resources/orchestra/groups/solo_cello.jpg
+        resources/orchestra/groups/solo_bass.jpg
+        resources/orchestra/groups/solo_trumpet.jpg
+        resources/orchestra/groups/solo_horn.jpg
+        resources/orchestra/groups/solo_trombone.jpg
+        resources/orchestra/groups/solo_flute.jpg
+        resources/orchestra/groups/solo_oboe.jpg
+        resources/orchestra/groups/solo_clarinet.jpg)
 
 target_sources(ParagonX1
     PRIVATE

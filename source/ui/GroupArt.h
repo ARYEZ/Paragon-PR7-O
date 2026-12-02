@@ -24,12 +24,18 @@ namespace orchestra
     juce::Image pictureFor (library::Section);   // (cached; 2136 x 428)
 
     // 0.23.0 (the owner: "specific artwork for solo instruments like the lewis Pyle violin"): a solo instrument's own
-    // picture, shown instead of its group's. One file (never a section) whose name reads as a solo violin: the library's
-    // word table says "Solo Violin" (VSCO's "SViolin...", "Violin Solo", VPO's "...-SOLO-..."), or the Pyle violin (one
-    // player, though its name doesn't say solo).
-    enum class Solo { none, violin };
+    // picture, shown instead of its group's; 0.24.0 nine more (after the mock-ups: "Build it"). One file, never a section:
+    // - its name reads as that solo instrument (the library's word table says "Solo Violin", "Solo Cello", "Solo Bass",
+    //   "Solo Trumpet"...: VSCO's "SViolin...", Sonatina's "Cello Solo ...", VPO's "cello-SOLO-..."); or the Pyle violin
+    //   (one player, though its name doesn't say solo);
+    // - or a trumpet, horn, trombone, flute, oboe or clarinet named in the singular: wind players play one to a part, so
+    //   VSCO's "TrumpetSus", "FHornSus", "FluteSusVib" are single players. Plurals ("Trumpets Sustain"), sections ("-SEC",
+    //   "Ens", "a2"...) and organ stops ("Great - Flute 4ft") keep their group's.
+    // Others (bass trombone, tuba, piccolo, English horn, bassoon...) keep their group's picture.
+    enum class Solo { none, violin, viola, cello, bass, trumpet, horn, trombone, flute, oboe, clarinet };
+    inline constexpr int numSolos = 10;          // (not counting none)
     Solo soloOf (const juce::String& instrument);
-    juce::String soloName (Solo);                // "SOLO VIOLIN" (empty for none)
+    juce::String soloName (Solo);                // "SOLO VIOLIN", "SOLO CELLO"... (empty for none)
     juce::Image pictureFor (Solo);               // (cached; 2136 x 428; none: no picture)
 }
 

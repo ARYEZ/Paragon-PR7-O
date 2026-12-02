@@ -687,6 +687,26 @@ tools, which need the owner's riffs)
   solo)` / `getSolo`; the face screen's group line reads "SOLO VIOLIN". Other solo instruments (cello, trumpet, flute...)
   could follow the same way: not asked yet. Mock-up: `/tmp/claude-0/mock/mockup4.py`.
 
+## Next release (unreleased): nine more SOLO pictures (the owner: "Aree there any other solo instruments", "Yep" to a first
+batch of nine; after the mock-ups: "Build it and improve the bass and cello")
+
+- The libraries' solo instruments (counted from their file lists: `/tmp/claude-0/lists/*.txt`, no-checkout clones, never
+  `ls-tree -l`): violin, viola, cello, bass; trumpet, horn, trombone, bass trombone, tuba; flute, piccolo, alto flute,
+  oboe, English horn, clarinet, bass clarinet, bassoon, contrabassoon (Sonatina "X Solo ...", VPO "x-SOLO-...", VSCO's
+  "S..." violin). Built: viola, cello, bass, trumpet, horn, trombone, flute, oboe, clarinet; the rest keep their group's.
+- art.py: `mirrored (left half)`, `CELLO_BODY`, `BASS_BODY`, `body` / `instrument (..., shape)`; `hud`, `wrap`,
+  `bowed (tag, h, neck, tilt, colour, seed, endpin, bow, lines, shape)` (SOLO VIOLIN's drawing generalised; endpin for
+  cello / bass), `blown (tag, make, k, tilt, pivot, waves, lines)` (a group picture's instrument drawn k times bigger
+  and tilted; `placed` swapped for a plain neon while drawing so the tilted whole gets one correct reflection; brass:
+  gold arcs centred on the bell's beams); `SOLOS` -> `solo_<name>.html`; render.js shoots them. Mock-ups:
+  `/tmp/claude-0/mock/mockup5.py` (the build is identical but for the cello / bass outlines).
+- `GroupArt`: `Solo` violin, viola, cello, bass, trumpet, horn, trombone, flute, oboe, clarinet (`numSolos` 10), a
+  `solos` table (instrument word, name, resource); `soloOf`: `instrumentOf` "Solo <X>" (singular), or the Pyle violin, or
+  **a wind player named in the singular** (`instrumentOf` Trumpets / Horns / Trombones / Flutes / Oboes / Clarinets and
+  `namesEnsemble` false: no plural word, -SEC / section / ens / a2-a4 / tutti, organ folder or a "<number>ft" stop):
+  VSCO's TrumpetSus / FHornSus / FluteSusVib... are single players. Tests in UiTests (every library's names; the 0.19.0
+  face test now loads "Trumpets Sustain" for BRASS and TrumpetSus for SOLO TRUMPET).
+
 ## The plan (`PR7-O PLAN.md`), next
 
 Sections are split only (0.4.0; layered was offered too: not asked for). Next in the order told to the owner:

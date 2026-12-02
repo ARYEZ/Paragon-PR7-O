@@ -382,7 +382,7 @@ TEST_CASE ("COLOURS: the look-and-feel's, the keyboard's, the region map's and e
     CHECK (w.view->getInstrumentPage().getGroupArt().getGroup() == library::Section::strings);
 
     // 0.19.0: every group's artwork on the front panel, each in the family's colours.
-    for (const auto* name : { "TrumpetSus", "FluteSusVib", "Timpani", "Grand Piano", "Choir Aahs", "Lewis E Pyle Violin (Lite)", "Orchestra Hit" })
+    for (const auto* name : { "TrumpetSus", "Trumpets Sustain", "FluteSusVib", "Flutes Sustain", "Cello Solo Sustain", "Bass Solo Sustain", "Clarinet Solo Sustain", "Timpani", "Grand Piano", "Choir Aahs", "Lewis E Pyle Violin (Lite)", "Orchestra Hit" })
     {
         auto program = sampler::programFrom (testkit::sine (220.0), 60);
         program->name = name;
@@ -773,19 +773,54 @@ TEST_CASE ("THE INSTRUMENT page 0.19.0: the group of an instrument or section; e
     CHECK (orchestra::soloOf ("{sfz:Lewis E Pyle Violin (Lite) [SFZ]}/Lewis E Pyle Violin (Lite).sfz") == Solo::violin);
     CHECK (orchestra::soloOf ("/lib/ViolinEns-KS.sfz") == Solo::none);
     CHECK (orchestra::soloOf ("/lib/1st Violins Sustain.sfz") == Solo::none);
-    CHECK (orchestra::soloOf ("/lib/SCello.sfz") == Solo::none);
+    CHECK (orchestra::soloOf ("/lib/SCello.sfz") == Solo::cello);   // (0.23.0: none; 0.24.0 has its picture)
     CHECK (orchestra::soloOf ({}) == Solo::none);
     sampler::section::Section solos;
     solos.parts = { { "/lib/SViolinVib.sfz", 50, 70 }, { "/lib/SViolinVib.sfz", 71, 100 } };
     CHECK (orchestra::soloOf (solos.toText()) == Solo::none);
     CHECK (orchestra::soloName (Solo::violin) == "SOLO VIOLIN");
 
+    // 0.24.0: nine more, by the three libraries' own names.
+    CHECK (orchestra::soloOf ("/sso/Strings/Cello Solo Sustain.sfz") == Solo::cello);
+    CHECK (orchestra::soloOf ("{sfz:vpo}/Strings/cello-SOLO-sustain.sfz") == Solo::cello);
+    CHECK (orchestra::soloOf ("/sso/Strings/Viola Solo Sustain.sfz") == Solo::viola);
+    CHECK (orchestra::soloOf ("/sso/Strings/Bass Solo Sustain.sfz") == Solo::bass);
+    CHECK (orchestra::soloOf ("{sfz:vpo}/Strings/bass-SOLO-sustain.sfz") == Solo::bass);
+    CHECK (orchestra::soloOf ("/sso/Brass/Trumpet Solo Sustain.sfz") == Solo::trumpet);
+    CHECK (orchestra::soloOf ("/sso/Brass/Horn Solo Legato.sfz") == Solo::horn);
+    CHECK (orchestra::soloOf ("/sso/Brass/Tenor Trombone Solo Sustain.sfz") == Solo::trombone);
+    CHECK (orchestra::soloOf ("{sfz:vpo}/Woodwinds/flute-SOLO-sustain.sfz") == Solo::flute);
+    CHECK (orchestra::soloOf ("/sso/Woodwinds/Oboe Solo Sustain.sfz") == Solo::oboe);
+    CHECK (orchestra::soloOf ("/sso/Woodwinds/Clarinet Solo Sustain.sfz") == Solo::clarinet);
+    // Wind players named in the singular are single players (VSCO's)...
+    CHECK (orchestra::soloOf ("{sfz:vsco}/TrumpetSus.sfz") == Solo::trumpet);
+    CHECK (orchestra::soloOf ("{sfz:vsco}/FHornSus.sfz") == Solo::horn);
+    CHECK (orchestra::soloOf ("{sfz:vsco}/TromboneVib.sfz") == Solo::trombone);
+    CHECK (orchestra::soloOf ("{sfz:vsco}/FluteSusVib.sfz") == Solo::flute);
+    CHECK (orchestra::soloOf ("{sfz:vsco}/OboeSusNV.sfz") == Solo::oboe);
+    CHECK (orchestra::soloOf ("{sfz:vsco}/Clarinet-KS.sfz") == Solo::clarinet);
+    // ...but not plurals, sections, organ stops, ensembles of strings, or instruments without a solo picture.
+    CHECK (orchestra::soloOf ("/sso/Brass/Trumpets Sustain.sfz") == Solo::none);
+    CHECK (orchestra::soloOf ("/sso/Woodwinds/Flutes KS.sfz") == Solo::none);
+    CHECK (orchestra::soloOf ("{sfz:vpo}/Brass/trumpet-SEC-sustain.sfz") == Solo::none);
+    CHECK (orchestra::soloOf ("{sfz:vpo}/Brass/french-horn-SEC-staccato.sfz") == Solo::none);
+    CHECK (orchestra::soloOf ("/sso/Organ/Great - Flute 4ft.sfz") == Solo::none);
+    CHECK (orchestra::soloOf ("/sso/Organ/Swell - Oboe 8ft.sfz") == Solo::none);
+    CHECK (orchestra::soloOf ("{sfz:vsco}/CelloEns-KS.sfz") == Solo::none);
+    CHECK (orchestra::soloOf ("{sfz:vpo}/Strings/cello-SEC-sustain.sfz") == Solo::none);
+    CHECK (orchestra::soloOf ("{sfz:vpo}/Woodwinds/english-horn-SOLO-sustain.sfz") == Solo::none);
+    CHECK (orchestra::soloOf ("/sso/Brass/Bass Trombone Solo Sustain.sfz") == Solo::none);
+    CHECK (orchestra::soloOf ("{sfz:vsco}/FluteSoft.sfz") == Solo::flute);   // ("ft" but no stop length)
+    CHECK (orchestra::soloName (Solo::bass) == "SOLO BASS");
+    CHECK (orchestra::soloName (Solo::clarinet) == "SOLO CLARINET");
+
     // Every picture loads, 2136 x 428, inside 322-38 degrees (blending inside that arc stays in it however a
     // renderer scales the picture; 8-bit rounding allowed, dark pixels can't tint).
-    for (int s = 0; s <= library::numSections; ++s)   // (the last: 0.23.0's SOLO VIOLIN)
+    for (int s = 0; s < library::numSections + orchestra::numSolos; ++s)   // (then the solo pictures: 0.23.0, 0.24.0)
     {
-        const auto image = s < library::numSections ? orchestra::pictureFor ((Section) s) : orchestra::pictureFor (Solo::violin);
-        INFO ((s < library::numSections ? orchestra::groupName ((Section) s) : orchestra::soloName (Solo::violin)));
+        const auto solo = (Solo) (s - library::numSections + 1);
+        const auto image = s < library::numSections ? orchestra::pictureFor ((Section) s) : orchestra::pictureFor (solo);
+        INFO ((s < library::numSections ? orchestra::groupName ((Section) s) : orchestra::soloName (solo)));
         REQUIRE (image.isValid());
         CHECK (image.getWidth() == 2136);
         CHECK (image.getHeight() == 428);
@@ -828,14 +863,23 @@ TEST_CASE ("THE INSTRUMENT page 0.19.0: the front panel by default (PR7-K's), it
     CHECK (ids == juce::StringArray { ParamIDs::instLevel, ParamIDs::instPan, ParamIDs::stageMic, ParamIDs::stageRoomLevel,
                                       ParamIDs::stageDecay, ParamIDs::instRelease, ParamIDs::instGlide });
 
-    // A brass instrument: its group on the screen and its artwork.
+    // A brass section: its group on the screen and its artwork.
     auto program = sampler::programFrom (testkit::sine (220.0), 60);
-    program->name = "TrumpetSus";
-    w.processor.setProgram (std::move (program), "/libraries/TrumpetSus.sfz");
+    program->name = "Trumpets Sustain";
+    w.processor.setProgram (std::move (program), "/libraries/Trumpets Sustain.sfz");
     page.refresh();
     juce::Timer::callPendingTimersSynchronously();
     CHECK (face.getScreen().group == "BRASS");
     CHECK (page.getGroupArt().getGroup() == library::Section::brass);
+    CHECK (page.getGroupArt().getSolo() == orchestra::Solo::none);
+    // 0.24.0: one trumpet (VSCO's names it in the singular): SOLO TRUMPET.
+    program = sampler::programFrom (testkit::sine (220.0), 60);
+    program->name = "TrumpetSus";
+    w.processor.setProgram (std::move (program), "/libraries/TrumpetSus.sfz");
+    page.refresh();
+    juce::Timer::callPendingTimersSynchronously();
+    CHECK (face.getScreen().group == "SOLO TRUMPET");
+    CHECK (page.getGroupArt().getSolo() == orchestra::Solo::trumpet);
 
     // PRESET down steps to the next preset (the screen follows: its slot and name).
     const auto before = w.processor.getCurrentRig().name;

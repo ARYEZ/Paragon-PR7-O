@@ -4,7 +4,8 @@
 # 0.23.0: STRINGS is "Grid + Lasers" (the owner chose it from four mock-ups), lettered in Orbitron; BRASS and WOODWINDS
 # follow it (the owner: "in the same style now so they all match", with STRINGS' bright circuits inside the instruments),
 # then PERCUSSION, KEYS & HARP, CHOIR and FX & HITS ("Build it all"): all seven in Orbitron now.
-# python3 art.py <google-fonts ofl folder> <out folder>: writes <group>.html; render.js shoots them, then the JPEGs.
+# python3 art.py <google-fonts ofl folder> <out folder>: writes <group>.html and solo_<instrument>.html; render.js shoots
+# them, then the JPEGs.
 import random, math, sys, os, pathlib
 F = "file://" + os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "gfonts/ofl")
 REPO = pathlib.Path(__file__).resolve().parents[3]
@@ -56,10 +57,27 @@ BODY = [("M", 1090, 95), ("C", 1060, 95, 1052, 118, 1062, 140), ("C", 1048, 150,
         ("C", 1046, 192, 1048, 225, 1090, 228), ("C", 1132, 225, 1134, 192, 1118, 178), ("C", 1134, 168, 1132, 150, 1118, 140),
         ("C", 1128, 118, 1120, 95, 1090, 95)]
 
-def body(cx, top, h, inset=0.0):
+def mirrored (left):
+    """A whole outline from its left half (from the top's middle down to the bottom's), mirrored about x 1090."""
+    m = lambda x: 2180 - x
+    out = list (left)
+    for i in range (len (left) - 1, 0, -1):
+        _, c1x, c1y, c2x, c2y, _x, _y = left[i]
+        px, py = left[i - 1][-2], left[i - 1][-1]
+        out.append (("C", m (c2x), c2y, m (c1x), c1y, m (px), py))
+    return out
+
+# 0.24.0 (the owner: "improve the bass and cello"): the solo pictures' own outlines. The cello: broader lower bouts and
+# a deeper waist than the violin's; the double bass: its sloping shoulders (the viol family's), the bass's tell-tale.
+CELLO_BODY = mirrored ([("M", 1090, 95), ("C", 1056, 95, 1046, 121, 1059, 143), ("C", 1043, 152, 1044, 169, 1062, 178),
+                        ("C", 1038, 190, 1038, 227, 1090, 229)])
+BASS_BODY = mirrored ([("M", 1090, 95), ("C", 1081, 95, 1073, 101, 1067, 113), ("C", 1060, 126, 1049, 135, 1051, 151),
+                       ("C", 1052, 162, 1065, 168, 1061, 178), ("C", 1041, 192, 1041, 228, 1090, 229)])
+
+def body(cx, top, h, inset=0.0, shape=None):
     k = h / 133.0
     s = ""
-    for cmd, *pts in BODY:
+    for cmd, *pts in (shape or BODY):
         xy = []
         for i in range(0, len(pts), 2):
             x = cx + (pts[i] - 1090) * k * (1 - inset)
@@ -68,13 +86,13 @@ def body(cx, top, h, inset=0.0):
         s += cmd + " ".join(xy) + " "
     return s + "Z"
 
-def instrument(cx, top, h, color, neck=0.45, inner=True):
+def instrument(cx, top, h, color, neck=0.45, inner=True, shape=None):
     """A neon wireframe of the violin family: body (and an inner Tron line), neck, scroll, f-holes, strings."""
     k = h / 133.0
     nt = top - h * neck
-    p = f'<path d="{body(cx, top, h)}"/>'
+    p = f'<path d="{body(cx, top, h, shape=shape)}"/>'
     if inner:
-        p += f'<path d="{body(cx, top, h, 0.12)}" opacity="0.6"/>'
+        p += f'<path d="{body(cx, top, h, 0.12, shape)}" opacity="0.6"/>'
     w = 7 * k
     p += f'<path d="M{cx-w:.1f},{top:.1f} L{cx-w*0.8:.1f},{nt:.1f} M{cx+w:.1f},{top:.1f} L{cx+w*0.8:.1f},{nt:.1f}"/>'
     p += (f'<path d="M{cx-w*0.8:.1f},{nt:.1f} C{cx-w*1.2:.1f},{nt-14*k:.1f} {cx+w*1.6:.1f},{nt-18*k:.1f} {cx+w*0.9:.1f},{nt-6*k:.1f} '
@@ -489,6 +507,105 @@ def solo_violin():
           f'<text x="1222" y="198" style="{txt}" opacity="0.55">LEADER\'S CHAIR</text>')
     return fade_defs("sol") + f'<g mask="url(#solFade)">{s}</g>'
 
+# ---- the other solos (0.24.0): SOLO VIOLIN's look for viola, cello and bass (bowed, their own outlines for cello and bass),
+# and the group pictures' trumpet, horn, trombone, flute, oboe, clarinet drawn big and tilted as they're played, brass
+# sending gold sound waves from its bell; a HUD with each one's open strings or range.
+TXT = 'font-family:Michroma; font-size:9px; letter-spacing:2px; fill:' + PEARL
+
+def hud(line1, line2, line3):
+    h = 'M900,40 L900,24 L928,24 M1172,24 L1200,24 L1200,40 M900,196 L900,208 L928,208 M1172,208 L1200,208 L1200,196'
+    return (neon(f'<path d="{h}"/>', PINK, 1.2) +
+            f'<text x="1222" y="52" style="{TXT}" opacity="0.8">{line1}</text>'
+            f'<text x="1222" y="68" style="{TXT}" opacity="0.55">{line2}</text>'
+            f'<text x="1222" y="198" style="{TXT}" opacity="0.55">{line3}</text>')
+
+def wrap(tag, inner):
+    return fade_defs(tag) + f'<g mask="url(#{tag}Fade)">{stage(tag)}{inner}</g>'
+
+def bowed(tag, h, neck, tilt, color, seed, endpin, bow, lines, shape=None):
+    """A violin-family solo: SOLO VIOLIN's drawing at this instrument's size (circuits + chip, string beams, the bow)."""
+    cx = 1050
+    top = HZ - h - 6 - endpin
+    pivot = f"{cx} {top + h * 0.55:.0f}"
+    k = h / 133.0
+    def drawn(with_extras):
+        r = random.Random(seed)
+        traces = []
+        for _ in range(int(h / 2.6)):
+            x, y = r.uniform(cx - 0.4 * h, cx + 0.4 * h), r.uniform(top + 6, top + h - 6)
+            d = f"M{x:.0f},{y:.0f}"
+            for _ in range(r.randint(2, 4)):
+                if r.random() < 0.5: x += r.choice([-1, 1]) * r.uniform(6, 0.2 * h)
+                else: y += r.choice([-1, 1]) * r.uniform(5, 0.15 * h)
+                d += f" L{x:.0f},{y:.0f}"
+            traces.append(f'<path d="{d}"/><circle cx="{x:.0f}" cy="{y:.0f}" r="2.3" fill="{GOLD}" stroke="none"/>')
+        t = "".join(traces)
+        cid = f"{tag}Body{int(with_extras)}"
+        s = ""
+        if with_extras:
+            xs = [cx - 4.5 * k + i * 3 * k for i in range(4)]
+            beams = "".join(f'<line x1="{x:.1f}" y1="-80" x2="{x:.1f}" y2="{top + 119 * k:.1f}"/>' for x in xs)
+            s += f'<g filter="url(#glow6)" stroke="{PINK}" stroke-width="2.6" opacity="0.45">{beams}</g><g stroke="{PEARL}" stroke-width="0.8" opacity="0.7">{beams}</g>'
+            s += (f'<defs><clipPath id="{cid}"><path d="{body(cx, top, h, 0.1, shape)}"/></clipPath></defs><g clip-path="url(#{cid})">'
+                  f'<g filter="url(#glow6)" stroke="{GOLD}" stroke-width="2.2" fill="none" opacity="0.55">{t}</g>'
+                  f'<g stroke="{GOLD}" stroke-width="1.2" fill="none" opacity="0.95">{t}</g></g>'
+                  f'<rect x="{cx-11*k:.1f}" y="{top+84*k:.1f}" width="{22*k:.1f}" height="{15*k:.1f}" rx="2" fill="#2a0c12" stroke="{GOLD}" stroke-width="1.2"/>')
+        s += instrument(cx, top, h, color, neck=neck, inner=with_extras, shape=shape)
+        if endpin:
+            s += neon(f'<path d="M{cx},{top + h} L{cx},{top + h + endpin}"/>', color, 1.4)
+        return s
+    s = f'<g transform="translate(0,{2*HZ}) scale(1,-1)" opacity="0.14"><g transform="rotate({tilt} {pivot})">{drawn(False)}</g></g>'
+    s += f'<g transform="rotate({tilt} {pivot})">{drawn(True)}</g>'
+    (x0, y0), (x1, y1) = bow
+    s += neon(f'<path d="M{x0},{y0} L{x1},{y1}"/>', GOLD, 2.2) + neon(f'<path d="M{x0-4},{y0+6} L{x1+2},{y1+8}"/>', ORANGE, 0.9)
+    return wrap(tag, s + hud(*lines))
+
+def blown(tag, make, k, tilt, pivot_up, waves, lines):
+    """A wind solo: the group picture's instrument drawn k times bigger and tilted as it's played, its beams, a HUD;
+    brass sends gold sound waves from its bell."""
+    cx = 1050
+    pivot = f"{cx} {B - pivot_up}"
+    def drawn(main):
+        global placed
+        plain = placed
+        placed = lambda d, c: neon(d, c, 1.8)   # (no reflection inside: the whole tilted picture gets one below)
+        try:
+            g, xs, top = make(cx, B)
+        finally:
+            placed = plain
+        s = f'<g transform="translate({cx},{B}) scale({k}) translate({-cx},{-B})">{g}</g>'
+        if main:
+            sx = [cx + (x - cx) * k for x in xs]
+            st = B - (B - top) * k
+            beams = "".join(f'<line x1="{x:.1f}" y1="{st - 90:.1f}" x2="{x:.1f}" y2="{st:.1f}"/>' for x in sx)
+            s = f'<g filter="url(#glow6)" stroke="{PINK}" stroke-width="2.6" opacity="0.4">{beams}</g><g stroke="{PEARL}" stroke-width="0.8" opacity="0.6">{beams}</g>' + s
+            if waves:
+                xc = sum(sx) / len(sx)
+                arcs = ""
+                for i in range(4):
+                    span, y = 16 + i * 9, st - 8 - i * 10
+                    arcs += f'<path d="M{xc - span:.1f},{y:.1f} Q{xc:.1f},{y - 10 - i * 3:.1f} {xc + span:.1f},{y:.1f}" opacity="{0.95 - i * 0.2:.2f}"/>'
+
+                s += neon(arcs, GOLD, 1.3)
+        return s
+    s = f'<g transform="translate(0,{2*HZ}) scale(1,-1)" opacity="0.14"><g transform="rotate({tilt} {pivot})">{drawn(False)}</g></g>'
+    s += f'<g transform="rotate({tilt} {pivot})">{drawn(True)}</g>'
+    return wrap(tag, s + hud(*lines))
+
+# The other solo pictures (0.24.0; the owner: "Build it and improve the bass and cello", after the nine mock-ups):
+# (file name, lettering, scene). Written as solo_<name>.html beside SOLO VIOLIN's.
+SOLOS = [
+    ("viola", "SOLO VIOLA", lambda: bowed("sva", 126, 0.42, -16, PINK, 12, 0, ((880, 196), (1222, 74)), ("C3 · G3 · D4 · A4", "SOLO // 4 STR", "PRINCIPAL'S CHAIR"))),
+    ("cello", "SOLO CELLO", lambda: bowed("svc", 114, 0.38, -10, RED, 13, 20, ((870, 176), (1230, 112)), ("C2 · G2 · D3 · A3", "SOLO // 4 STR", "PRINCIPAL'S CHAIR"), CELLO_BODY)),
+    ("bass", "SOLO BASS", lambda: bowed("svb", 128, 0.34, -8, ORANGE, 14, 12, ((870, 188), (1230, 136)), ("E1 · A1 · D2 · G2", "SOLO // 4 STR", "PRINCIPAL'S CHAIR"), BASS_BODY)),
+    ("trumpet", "SOLO TRUMPET", lambda: blown("stp", trumpet, 2.0, 16, 80, True, ("E3 — C6", "Bb // 3 VALVES", "PRINCIPAL'S CHAIR"))),
+    ("horn", "SOLO HORN", lambda: blown("shn", horn, 1.8, 8, 80, True, ("B1 — F5", "F // 4 ROTARY", "PRINCIPAL'S CHAIR"))),
+    ("trombone", "SOLO TROMBONE", lambda: blown("stb", trombone, 1.25, 14, 95, True, ("E2 — F5", "Bb // SLIDE 1-7", "PRINCIPAL'S CHAIR"))),
+    ("flute", "SOLO FLUTE", lambda: blown("sfl", flute, 1.55, 70, 70, False, ("C4 — C7", "C // BOEHM", "PRINCIPAL'S CHAIR"))),
+    ("oboe", "SOLO OBOE", lambda: blown("sob", oboe, 1.85, 22, 90, False, ("Bb3 — A6", "C // DOUBLE REED", "PRINCIPAL'S CHAIR"))),
+    ("clarinet", "SOLO CLARINET", lambda: blown("scl", clarinet, 1.75, 22, 90, False, ("D3 — Bb6", "Bb // SINGLE REED", "PRINCIPAL'S CHAIR"))),
+]
+
 GROUPS = [
     ("STRINGS", strings, "font-family:Orbitron; font-weight:900; letter-spacing:8px; font-size:80px;", f"linear-gradient(180deg,{PEARL},{PINK} 55%,{RED})"),
     ("BRASS", brass, "font-family:Orbitron; font-weight:900; letter-spacing:8px; font-size:80px;", f"linear-gradient(180deg,{PEARL},{PINK} 55%,{RED})"),
@@ -532,3 +649,7 @@ if __name__ == "__main__":
     solo = banner(0, "SOLO VIOLIN", solo_violin, "font-family:Orbitron; font-weight:900; letter-spacing:8px; font-size:54px;",
                   f"linear-gradient(180deg,{PEARL},{PINK} 55%,{RED})")
     (out / "solo_violin.html").write_text(f'<html><head><style>{css}</style></head><body>{LINEG}{solo}</body></html>')
+    for name, title, scene in SOLOS:
+        st = f"font-family:Orbitron; font-weight:900; letter-spacing:8px; font-size:{54 if len(title) <= 11 else 46}px;"
+        page = banner(0, title, scene, st, f"linear-gradient(180deg,{PEARL},{PINK} 55%,{RED})")
+        (out / f"solo_{name}.html").write_text(f'<html><head><style>{css}</style></head><body>{LINEG}{page}</body></html>')
