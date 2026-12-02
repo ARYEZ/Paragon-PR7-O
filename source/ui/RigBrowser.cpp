@@ -375,6 +375,14 @@ void RigBrowser::showDetails()
                 text << "\n\n" << neededLibrary->what << ": DOWNLOADING " << percent;
             else if (mine && d.getState() == downloads::Download::State::unpacking)
                 text << "\n\n" << neededLibrary->what << ": UNPACKING " << percent;
+            else if (! neededLibrary->canDownload())
+            {
+                // 0.22.0: a library its licence doesn't let PR7-O fetch: where to get it, and GET opens its page.
+                text << "\n\nPLAYS " << neededLibrary->what << ": NOT FOUND ON THIS COMPUTER. It's free from its maker: GET "
+                        "opens its page; download it there, unzip it, then add its folder in LOAD's library (ADD) or put it in "
+                        "PR7-O's Libraries folder.";
+                getText = "GET " + neededLibrary->what + " (ITS PAGE)";
+            }
             else
             {
                 text << "\n\nPLAYS " << neededLibrary->what << ": NOT DOWNLOADED YET"

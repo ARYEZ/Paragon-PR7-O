@@ -263,7 +263,14 @@ public:
     const sampler::Streamer* getStreamer() const noexcept { return streamer.get(); }
     // 0.13.0, the libraries to download (library/Downloads.h): one at a time, kept going while the window's closed.
     downloads::Download& getDownload() noexcept { return download; }
-    void getLibrary (const downloads::Library& l, const juce::String& url = {}) { download.start (l, downloads::folder(), url); }
+    // (0.22.0: a library PR7-O may not fetch, its licence's choice: its maker's page in the browser instead.)
+    void getLibrary (const downloads::Library& l, const juce::String& url = {})
+    {
+        if (l.canDownload() || url.isNotEmpty())
+            download.start (l, downloads::folder(), url);
+        else
+            downloads::openPage (l);
+    }
 
 private:
     void processChunk (juce::AudioBuffer<float>& buffer, const juce::MidiBuffer& midi, int start, int numSamples);

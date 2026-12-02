@@ -16,7 +16,7 @@ namespace expansions
         const char* description;
     };
 
-    inline constexpr std::array<Expansion, 3> list
+    inline constexpr std::array<Expansion, 4> list
     {{
         { "VSCO ORCHESTRA", "VO",
           "Whole sections from VSCO 2 Community Edition by Versilian Studios (CC0): strings, brass and woodwinds, each "
@@ -27,5 +27,10 @@ namespace expansions
         { "VIRTUAL PLAYING", "VP",
           "Whole sections from Virtual Playing Orchestra 3 by Paul Battersby (free; its sources' licences): five-part "
           "strings, brass, woodwinds and their relatives, staccato strings and brass stabs for riffs, choir, timpani, harp." },
+        // 0.22.0: libraries PR7-O may not fetch (their licences' choice): played from the owner's own copy, GET opens the
+        // maker's page.
+        { "DECENT SAMPLES", "DS",
+          "Instruments from Decent Samples' free libraries (decentsamples.com, by Dave Hilowitz), played from your own copy: "
+          "their licence lets you use them in your music but not share the samples, so GET opens the maker's page." },
     }};
 }

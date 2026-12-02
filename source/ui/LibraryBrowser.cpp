@@ -170,10 +170,25 @@ LibraryBrowser::LibraryBrowser()
 
     for (const auto* l : downloads::all())
     {
-        auto* b = getButtons.add (new juce::TextButton ("GET " + l->what + "  " + juce::String ((double) l->bytes / 1.0e9, 1) + " GB"));
-        b->setTooltip ("Download " + l->name + " (" + juce::String ((double) l->bytes / 1.0e9, 1) + " GB; about "
-                       + juce::String (l->unpackedMb / 1000.0, 1) + " GB on disk) into PR7-O's own folder. " + l->credit);
-        b->onClick = [this, l] { if (onGet) onGet (*l); refreshDownloads(); };
+        // 0.22.0: a library PR7-O may not fetch (its licence's choice): GET opens its maker's page.
+        auto* b = getButtons.add (new juce::TextButton (l->canDownload() ? "GET " + l->what + "  " + juce::String ((double) l->bytes / 1.0e9, 1) + " GB"
+                                                                         : "GET " + l->what + " (ITS PAGE)"));
+        b->setTooltip (l->canDownload()
+                           ? "Download " + l->name + " (" + juce::String ((double) l->bytes / 1.0e9, 1) + " GB; about "
+                                 + juce::String (l->unpackedMb / 1000.0, 1) + " GB on disk) into PR7-O's own folder. " + l->credit
+                           : "Opens " + l->name + "'s page in your browser: download it there (free), unzip it, then add its folder "
+                                 "here with ADD (or put it in PR7-O's Libraries folder). " + l->credit + ".");
+        b->onClick = [this, l]
+        {
+            if (onGet)
+                onGet (*l);
+            if (! l->canDownload())
+            {
+                pageFor = l;
+                pageLine = l->what + ": ITS PAGE IS OPEN IN YOUR BROWSER. DOWNLOAD IT THERE, UNZIP IT, THEN ADD ITS FOLDER HERE";
+            }
+            refreshDownloads();
+        };
         getFor.push_back (l);
         addChildComponent (b);
     }
@@ -224,8 +239,14 @@ void LibraryBrowser::refreshDownloads()
             line = l.what + ": " + download->getMessage();
     }
     const auto running = download != nullptr && download->isRunning();
-    for (size_t i = 0; i < getFor.size(); ++i)
-        getButtons[(int) i]->setVisible (! running && ! downloads::isInstalled (*getFor[i]));
+    for (size_t i = 0; i < getFor.size(); ++i)   // (0.22.0: a copy in a folder the user added counts too)
+        getButtons[(int) i]->setVisible (! running && ! downloads::isAvailable (*getFor[i], userFolders));
+    if (line.isEmpty() && pageLine.isNotEmpty())
+    {
+        if (pageFor != nullptr && downloads::isAvailable (*pageFor, userFolders))
+            pageLine.clear();   // (found: the line has done its job)
+        line = pageLine;
+    }
     cancelDownload.setVisible (running);
     if (line != downloadLine)
     {
@@ -249,6 +270,7 @@ void LibraryBrowser::setFolders (const juce::Array<juce::File>& list, bool remem
     for (const auto& f : downloads::installedFolders())
         folders.addIfNotAlreadyThere (f);
     rescan();
+    refreshDownloads();   // (0.22.0: a library found in a folder just added needs no GET)
 }
 
 void LibraryBrowser::rescan()

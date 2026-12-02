@@ -26,6 +26,10 @@ namespace downloads
         juce::String credit;        // its licence's credit (ABOUT shows it)
         juce::String what;          // in short, on its GET button ("VSCO 2 CE")
         int unpackedMb = 0;         // what it takes on disk once unpacked
+        // 0.22.0: a library its licence doesn't let PR7-O fetch (no `url`): GET opens its maker's page here instead, and
+        // PR7-O plays the copy the user downloaded there (in the Libraries folder or a library folder they added).
+        juce::String page;
+        bool canDownload() const { return url.isNotEmpty(); }
     };
 
     // VSCO 2 Community Edition (Versilian Studios, CC0): its SFZ edition, the GitHub branch "SFZ" pinned to the commit
@@ -37,6 +41,10 @@ namespace downloads
     // 0.17.0: Virtual Playing Orchestra 3.2.1.1 (Paul Battersby; free, its sources' licences: see its license.htm): a copy
     // on GitHub (open-soundfonts), pinned to its commit (virtualplaying.com's own download couldn't be reached from here).
     const Library& vpo();
+    // 0.22.0: the Lewis E. Pyle Violin (Lite) by Decent Samples (Dave Hilowitz): free from decentsamples.com (an email
+    // asked), its licence "You may not redistribute any of the samples or sample libraries on their own": so no download
+    // here, only its page; PR7-O plays the owner's own copy.
+    const Library& pyle();
     std::vector<const Library*> all();
 
     // Where downloads go ("Libraries" beside the presets folder; tests set another), and a library's place there.
@@ -46,13 +54,19 @@ namespace downloads
     bool isInstalled (const Library&);
     // The browser's folder for each installed library.
     juce::Array<juce::File> installedFolders();
+    // 0.22.0: in the Libraries folder or (its marker file) in one of `userFolders`: no GET needed.
+    bool isAvailable (const Library&, const juce::Array<juce::File>& userFolders);
+    // 0.22.0: GET for a library PR7-O can't fetch: its page in the browser (tests set what happens instead).
+    void openPage (const Library&);
+    void setPageOpenerForTests (std::function<void (const juce::String& url)>);
 
     // "{sfz:<folder>}/<path>": how presets name a library's file; the library a reference is in (null: none).
     juce::String refFor (const Library&, const juce::String& path);
     const Library* libraryFor (const juce::String& ref);
     bool isRef (const juce::String&);
     // A reference made a file: in the downloaded library, else the same files in one of `userFolders` (the library
-    // folders added in the browser: a copy of VSCO or Sonatina the user has already). Not a reference: as it is.
+    // folders added in the browser: a copy of VSCO or Sonatina the user has already; 0.22.0: or a folder holding the
+    // library's own folder, one level down). Not a reference: as it is.
     // Not found: the file it would be, in the downloads (missing).
     juce::File resolve (const juce::String& refOrPath, const juce::Array<juce::File>& userFolders);
     // A path into a downloaded library made a reference (a preset saved from it plays on another computer).

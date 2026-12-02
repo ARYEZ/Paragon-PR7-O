@@ -201,5 +201,18 @@ std::vector<Rig> makeFactoryRigs()
                                 { { instLevel, 0.0f }, { stageOn, 1.0f }, { stageRoom, concertHall } }));
     rigs.push_back (sectionRig (vpo, 10, "VPO Harp", vp, "Strings/", { { "harp-sustain.sfz", "harp", 0, 127 } }, "harp, keys",
                                 "The concert harp, let ring, in a Concert Hall.", { { stageOn, 1.0f }, { stageRoom, concertHall } }));
+
+    // 0.22.0 (the owner's own copy of Decent Samples' violin, "just for my own personal use"): DECENT SAMPLES.
+    const auto& pyle = downloads::pyle();
+    const auto ds = Rig::numBanks + 3;
+    auto violin = sectionRig (ds, 1, "Solo Violin", pyle, "", { { "Lewis E Pyle Violin (Lite).sfz", "violin", 0, 127 } },
+                              "strings, solo, violin, legato",
+                              "Lewis E. Pyle's violin (Pennsylvania, about 1895), recorded by Decent Samples: sustains from "
+                              + keyName (55) + " to " + keyName (91) + ", one dynamic layer. LEGATO on so a line joins; AUTO "
+                              "SUSTAIN holds notes past their recordings. STAGE on: the leader's chair, front left, in a Concert Hall.",
+                              { { instLevel, 4.0f }, { instLegato, 1.0f }, { instAutoSustain, 1.0f }, { stageOn, 1.0f }, { stageRoom, concertHall } });
+    // (its name says "violin" but not "solo": the stage would seat it with the section; a soloist sits in the leader's chair)
+    violin.seats[sampler::section::describe (violin.instrument)] = { -1.6f, 1.6f, 0.5f };
+    rigs.push_back (violin);
     return rigs;
 }

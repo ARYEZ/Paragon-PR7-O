@@ -58,7 +58,25 @@ namespace downloads
         return library;
     }
 
-    std::vector<const Library*> all() { return { &vsco(), &sonatina(), &vpo() }; }
+    const Library& pyle()
+    {
+        static const Library library {
+            "Lewis E. Pyle Violin (Lite)",
+            "",                         // (no download: its licence doesn't allow sharing the samples)
+            0,
+            "Lewis E Pyle Violin (Lite) [SFZ]",   // (the folder its SFZ zip unpacks into)
+            "Lewis E Pyle Violin (Lite).sfz",
+            "",
+            "Lewis E. Pyle Violin by Decent Samples (Dave Hilowitz), decentsamples.com: free from its maker; its licence "
+            "lets you use it in your music, not share the samples",
+            "PYLE VIOLIN",
+            57,
+            "https://www.decentsamples.com/product/lewis-e-pyle-violin-kontakt-ableton-sfz-free/"
+        };
+        return library;
+    }
+
+    std::vector<const Library*> all() { return { &vsco(), &sonatina(), &vpo(), &pyle() }; }
 
     namespace
     {
@@ -89,6 +107,32 @@ namespace downloads
         return list;
     }
 
+    bool isAvailable (const Library& l, const juce::Array<juce::File>& userFolders)
+    {
+        return isInstalled (l) || resolve (refFor (l, l.marker), userFolders).existsAsFile();
+    }
+
+    namespace
+    {
+        std::function<void (const juce::String&)>& pageOpener()
+        {
+            static std::function<void (const juce::String&)> f;
+            return f;
+        }
+    }
+
+    void setPageOpenerForTests (std::function<void (const juce::String&)> f) { pageOpener() = std::move (f); }
+
+    void openPage (const Library& l)
+    {
+        if (l.page.isEmpty())
+            return;
+        if (pageOpener())
+            pageOpener() (l.page);
+        else
+            juce::URL (l.page).launchInDefaultBrowser();
+    }
+
     juce::String refFor (const Library& l, const juce::String& path) { return "{sfz:" + l.folder + "}/" + path; }
     bool isRef (const juce::String& s) { return s.startsWith ("{sfz:") && s.contains ("}/"); }
 
@@ -112,6 +156,9 @@ namespace downloads
         // The same files in a folder the user added: the path, or its tail (the user's folder may be the library's
         // own top, or a folder inside it: "Sonatina Symphonic Orchestra").
         const auto parts = juce::StringArray::fromTokens (path, "/", "");
+        for (const auto& f : userFolders)   // (0.22.0: a folder holding the library's own folder)
+            if (const auto inside = f.getChildFile (name).getChildFile (path); inside.existsAsFile())
+                return inside;
         for (const auto& f : userFolders)
             for (int skip = 0; skip < parts.size(); ++skip)
             {
