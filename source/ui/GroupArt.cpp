@@ -100,19 +100,55 @@ juce::Image orchestra::pictureFor (library::Section s)
     return image;
 }
 
+orchestra::Solo orchestra::soloOf (const juce::String& instrument)
+{
+    if (instrument.trim().isEmpty() || sampler::section::isSection (instrument))
+        return Solo::none;
+    const auto [name, folder] = nameAndFolder (instrument);
+    const auto label = sampler::section::labelOf (name);
+    if (library::instrumentOf (label, folder) == "Solo Violin")
+        return Solo::violin;
+    // The Pyle violin (downloads::pyle(), DS01): one player, its name "Lewis E Pyle Violin (Lite)".
+    if (name.containsIgnoreCase ("pyle") && name.containsIgnoreCase ("violin"))
+        return Solo::violin;
+    return Solo::none;
+}
+
+juce::String orchestra::soloName (Solo s)
+{
+    return s == Solo::violin ? "SOLO VIOLIN" : juce::String();
+}
+
+juce::Image orchestra::pictureFor (Solo s)
+{
+    if (s == Solo::none)
+        return {};
+    static const juce::Image violin = []
+    {
+        int size = 0;
+        const auto* data = OrchestraImages::getNamedResource ("solo_violin_jpg", size);
+        return data != nullptr ? inFamily (juce::ImageFileFormat::loadFrom (data, (size_t) size)) : juce::Image();
+    }();
+    return violin;
+}
+
 //==============================================================================
 GroupArt::GroupArt()
 {
     setInterceptsMouseClicks (false, false);
 }
 
-void GroupArt::setGroup (std::optional<library::Section> newGroup)
+void GroupArt::setGroup (std::optional<library::Section> newGroup, orchestra::Solo newSolo)
 {
-    if (newGroup == group)
+    if (! newGroup.has_value())
+        newSolo = orchestra::Solo::none;
+    if (newGroup == group && newSolo == solo)
         return;
     group = newGroup;
+    solo = newSolo;
     fadingOut = picture;
-    picture = group ? orchestra::pictureFor (*group) : juce::Image();
+    picture = solo != orchestra::Solo::none ? orchestra::pictureFor (solo)
+            : group ? orchestra::pictureFor (*group) : juce::Image();
     fadeIn = 0.0f;
     startTimerHz (30);
     repaint();

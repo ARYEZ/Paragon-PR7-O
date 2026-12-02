@@ -658,6 +658,35 @@ tools, which need the owner's riffs)
   `section::describe (instrument)` (its name has "violin" but not "solo"). THE SOUNDS mentions it. Test RigTests "0.22.0:
   the Pyle violin..." (an invented stand-in under the real names). Not checked: listening.
 
+## 0.23.0: every group's new artwork, "Grid + Lasers", and SOLO VIOLIN (the owner: "the violin here is kind of boring ... more cyberpunk or tron inspired"; of four mock-ups, A's grid with B's laser strings, "Make the circuits brighter ... tone the beams down ... drop the bow", then "Build it")
+
+- `resources/orchestra/groups/art.py`: `strings()` redrawn (`BODY` / `body` / `instrument` / `floor` helpers: the violin
+  family normalised from the old cello outline, a Tron floor to a vanishing point); the section on the floor (heights 38 /
+  44 / 82 / 120 px by real body lengths), reflections, strings as beams + floor trails, gold circuits clipped inside cello
+  and bass, faded in from x 640 (`strFade` mask: no hard edge where the scene starts); STRINGS lettered in Orbitron 900.
+  Only `strings.jpg` regenerated (fonts from google/fonts `ofl/`). Mock-ups: `/tmp/claude-0/mock/mockups.py` (A grid, B
+  circuit cello, C neon city, D grid + lasers), `mockups2.py` (BRASS / WOODWINDS in the same style: shown, not built yet).
+  In-plugin views by swapping the JPEG, rebuilding and `PARAGON_SNAPSHOT_INSTRUMENT=1` (the demo is strings).
+- BRASS and WOODWINDS in the same style (the owner: "in the same style now so they all match"; then "with the bright
+  circuits like strings has"; "Build it"): art.py's `brass()` (trumpet x`TRUMPET_SCALE` 1.3, horn, trombone, tuba, bells up)
+  and `woodwinds()` (flute, oboe, clarinet, bassoon), shared `stage` / `beams` / `placed` / `gold` / `circuit` (STRINGS'
+  traces clipped inside a body); both lettered in Orbitron. `brass.jpg`, `woodwinds.jpg` regenerated; the other four
+  groups unchanged at first.
+- Then the other four (the owner, after mock-ups: "Build it all"): `percussion_scene()` (snare, timpano, gong, bass_drum),
+  `keys_harp()` (glock, celesta, grand, harp: strings pearl, 48 traces in its narrow soundbox), `choir_scene()` (five
+  `singer`s, 84-114 px, a faint arch), `fx_hits()` (two `speaker`s, cones cleared over their circuits; the bolt, rings,
+  riser); shared `scene` / `ell`. All seven groups in Orbitron; the old scenes and their fonts' use gone (the
+  @font-face lines stay). The glockenspiel is drawn in KEYS & HARP though `library::sectionOf` files it under percussion
+  (the owner was told). Mock-ups: `/tmp/claude-0/mock/mockups3.py`.
+- **SOLO VIOLIN** (the owner, with a screenshot of mock-up B: "specific artwork for solo instruments like the lewis Pyle
+  violin where we use the grid theme ... with this style image"; after the mock-up: "build it exactly like your mockup",
+  the bow kept): art.py's `solo_violin()` (one violin tilted -16 degrees, circuits + chip, beams, the bow, HUD brackets,
+  "G3 · D4 · A4 · E5", "SOLO // 4 STR", "LEADER'S CHAIR") -> `solo_violin.jpg` (BinaryData `solo_violin_jpg`).
+  `GroupArt`: `orchestra::Solo { none, violin }`, `soloOf (instrument)` (one file, never a section: `library::instrumentOf`
+  says "Solo Violin", or a name with "pyle" and "violin"), `soloName`, `pictureFor (Solo)`; `GroupArt::setGroup (group,
+  solo)` / `getSolo`; the face screen's group line reads "SOLO VIOLIN". Other solo instruments (cello, trumpet, flute...)
+  could follow the same way: not asked yet. Mock-up: `/tmp/claude-0/mock/mockup4.py`.
+
 ## The plan (`PR7-O PLAN.md`), next
 
 Sections are split only (0.4.0; layered was offered too: not asked for). Next in the order told to the owner:

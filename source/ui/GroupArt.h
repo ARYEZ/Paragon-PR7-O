@@ -22,6 +22,15 @@ namespace orchestra
     std::optional<library::Section> groupOf (const juce::String& instrument);
     juce::String groupName (library::Section);   // as its picture says it ("KEYS & HARP", "FX & HITS")
     juce::Image pictureFor (library::Section);   // (cached; 2136 x 428)
+
+    // 0.23.0 (the owner: "specific artwork for solo instruments like the lewis Pyle violin"): a solo instrument's own
+    // picture, shown instead of its group's. One file (never a section) whose name reads as a solo violin: the library's
+    // word table says "Solo Violin" (VSCO's "SViolin...", "Violin Solo", VPO's "...-SOLO-..."), or the Pyle violin (one
+    // player, though its name doesn't say solo).
+    enum class Solo { none, violin };
+    Solo soloOf (const juce::String& instrument);
+    juce::String soloName (Solo);                // "SOLO VIOLIN" (empty for none)
+    juce::Image pictureFor (Solo);               // (cached; 2136 x 428; none: no picture)
 }
 
 // The picture panel: the group's picture behind glass, edged in the family's neon (PR7-K's EnvelopeGrid::paintPicture),
@@ -31,8 +40,10 @@ class GroupArt final : public juce::Component,
 {
 public:
     GroupArt();
-    void setGroup (std::optional<library::Section>);
+    // The group's picture, or a solo instrument's own when `solo` isn't none.
+    void setGroup (std::optional<library::Section>, orchestra::Solo solo = orchestra::Solo::none);
     std::optional<library::Section> getGroup() const noexcept { return group; }
+    orchestra::Solo getSolo() const noexcept { return solo; }
     void finishFadeForTest() { fadeIn = 1.0f; fadingOut = {}; stopTimer(); }
     void paint (juce::Graphics&) override;
 
@@ -40,6 +51,7 @@ private:
     void timerCallback() override;
     void paintPicture (juce::Graphics&, const juce::Image&, float alpha) const;
     std::optional<library::Section> group;
+    orchestra::Solo solo = orchestra::Solo::none;
     juce::Image picture, fadingOut;
     float fadeIn = 1.0f;
 };
