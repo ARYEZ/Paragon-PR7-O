@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.23.0
+
+**New artwork for every instrument group, and a solo violin picture** (you: "more cyberpunk or tron inspired", "in the
+same style now so they all match", "Build it all"; then "specific artwork for solo instruments like the lewis Pyle
+violin").
+
+- **All seven group pictures redrawn in one "Grid + Lasers" style.** Each group's instruments stand on a neon Tron
+  floor, reflected in it, with laser beams rising out of them and running into the floor as light trails, and bright
+  gold circuits inside each body. Every name is now in the same lettering.
+  - **STRINGS:** violin, viola, cello and bass at their real sizes.
+  - **BRASS:** trumpet, horn, trombone, tuba.
+  - **WOODWINDS:** flute, oboe, clarinet, bassoon.
+  - **PERCUSSION:** snare, timpani, gong, bass drum.
+  - **KEYS & HARP:** glockenspiel, celesta, grand piano, harp.
+  - **CHOIR:** five singers before a gothic arch.
+  - **FX & HITS:** a lightning strike between two speakers.
+- **SOLO VIOLIN has its own picture.** Load a single solo violin, such as DS01 "Solo Violin" (the Pyle violin), VSCO's
+  solo violin or VPO's: the front panel shows one violin with its bow on the grid, its open strings in the corner,
+  instead of the whole STRINGS section, and the screen reads SOLO VIOLIN. Sections, violin ensembles and every other
+  instrument keep their group's picture.
+
 ## 0.22.0
 
 **A solo violin: DS01 "Solo Violin", Decent Samples' Lewis E. Pyle Violin** (you: "add it to the pro-7 as the solo
