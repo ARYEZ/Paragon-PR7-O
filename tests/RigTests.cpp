@@ -11,6 +11,7 @@
 #include "library/Downloads.h"
 #include "library/Library.h"
 #include "ui/RigBrowser.h"
+#include "ui/LibraryBrowser.h"
 #include "PluginTestUtils.h"
 
 using Catch::Matchers::WithinAbs;
@@ -121,7 +122,7 @@ TEST_CASE ("Every factory rig is valid", "[rigs]")
 TEST_CASE ("PR7-O's factory presets: Init at A01, no instrument, everything at its default; nothing of PR7-D's", "[rigs]")
 {
     const auto rigs = makeFactoryRigs();
-    REQUIRE (rigs.size() == 25);   // Init, then the expansions' 24 (0.13.0: 14; 0.17.0: VIRTUAL PLAYING's 10)
+    REQUIRE (rigs.size() == 26);   // Init, then the expansions' 25 (0.13.0: 14; 0.17.0: VIRTUAL PLAYING's 10; 0.22.0: DS01)
     CHECK (rigs.front().name == "Init");
     for (size_t i = 1; i < rigs.size(); ++i)
         CHECK (Rig::isExpansionBank (rigs[i].bank));
@@ -270,10 +271,10 @@ TEST_CASE ("Rigs are sorted by bank and number, and < > wrap round", "[rigs]")
     for (size_t i = 1; i < entries.size(); ++i)
         CHECK (entries[i - 1].rig.bank * 100 + entries[i - 1].rig.number <= entries[i].rig.bank * 100 + entries[i].rig.number);
 
-    CHECK (entries.back().rig.name == "VPO Harp");   // VP10, the last expansion's last (0.17.0)
-    CHECK (Rig::isExpansionBank (entries[entries.size() - 24].rig.bank));
-    CHECK (entries[entries.size() - 24].rig.getSlotName() == "VO01");
-    CHECK (entries[entries.size() - 25].rig.name == "Late");
+    CHECK (entries.back().rig.name == "Solo Violin");   // DS01, the last expansion's last (0.22.0; 0.17.0: VP10)
+    CHECK (Rig::isExpansionBank (entries[entries.size() - 25].rig.bank));
+    CHECK (entries[entries.size() - 25].rig.getSlotName() == "VO01");
+    CHECK (entries[entries.size() - 26].rig.name == "Late");
     CHECK (library.step (&entries.back(), 1) == &entries.front());
     CHECK (library.step (&entries.front(), -1) == &entries.back());
     CHECK (library.step (nullptr, 1) == &entries.front());
@@ -381,8 +382,8 @@ TEST_CASE ("< and > step through the presets in order", "[rigs]")
     r.processor.stepRig (-1);
     CHECK (r.processor.getCurrentRig().name == "Third");
     r.processor.loadRig (r.entryNamed ("Init"));
-    r.processor.stepRig (-1);   // wraps round to the last: VP10
-    CHECK (r.processor.getCurrentRig().name == "VPO Harp");
+    r.processor.stepRig (-1);   // wraps round to the last: DS01 (0.22.0)
+    CHECK (r.processor.getCurrentRig().name == "Solo Violin");
     r.processor.stepRig (1);   // and back to the first
     CHECK (r.processor.getCurrentRig().name == "Init");
 }
@@ -474,21 +475,24 @@ TEST_CASE ("Only .pr7rig files are rigs: the old Paragon X1 .x1rig files aren't 
 }
 
 // 0.13.0: THE EXPANSIONS, PR7-K's system: a bank per built-in expansion after A-E, named by its code, factory only.
-TEST_CASE ("Expansions: VSCO ORCHESTRA, SONATINA and VIRTUAL PLAYING are banks after E, their presets named VO01..., SO01..., VP01...", "[rigs][expansions]")
+TEST_CASE ("Expansions: VSCO ORCHESTRA, SONATINA, VIRTUAL PLAYING and DECENT SAMPLES are banks after E, their presets named VO01..., SO01..., VP01..., DS01", "[rigs][expansions]")
 {
-    CHECK (Rig::numBanksWithExpansions() == Rig::numBanks + 3);
+    CHECK (Rig::numBanksWithExpansions() == Rig::numBanks + 4);
     CHECK (Rig::bankName (4) == "E");
     CHECK (Rig::bankName (Rig::numBanks) == "VSCO ORCHESTRA");
     CHECK (Rig::bankName (Rig::numBanks + 1) == "SONATINA");
     CHECK (Rig::bankName (Rig::numBanks + 2) == "VIRTUAL PLAYING");
-    juce::StringArray vo, so, vp;
+    CHECK (Rig::bankName (Rig::numBanks + 3) == "DECENT SAMPLES");
+    juce::StringArray vo, so, vp, ds;
     for (const auto& rig : makeFactoryRigs())
         if (rig.bank == Rig::numBanks) vo.add (rig.getSlotName());
         else if (rig.bank == Rig::numBanks + 1) so.add (rig.getSlotName());
         else if (rig.bank == Rig::numBanks + 2) vp.add (rig.getSlotName());
+        else if (rig.bank == Rig::numBanks + 3) ds.add (rig.getSlotName());
     CHECK (vo.joinIntoString (" ") == "VO01 VO02 VO03 VO04 VO05 VO06 VO07 VO08");
     CHECK (so.joinIntoString (" ") == "SO01 SO02 SO03 SO04 SO05 SO06");
     CHECK (vp.joinIntoString (" ") == "VP01 VP02 VP03 VP04 VP05 VP06 VP07 VP08 VP09 VP10");
+    CHECK (ds.joinIntoString (" ") == "DS01");
 
     // Written to a file, an expansion's bank (which a user's preset can't be in) reads back as A: never a user's VO slot.
     auto rig = makeFactoryRigs()[1];
@@ -504,7 +508,8 @@ TEST_CASE ("Expansions: each preset plays its own library by reference, its part
         if (! Rig::isExpansionBank (rig.bank))
             continue;
         INFO (rig.name);
-        const auto& wanted = rig.bank == Rig::numBanks ? downloads::vsco() : rig.bank == Rig::numBanks + 1 ? downloads::sonatina() : downloads::vpo();
+        const auto& wanted = rig.bank == Rig::numBanks ? downloads::vsco() : rig.bank == Rig::numBanks + 1 ? downloads::sonatina()
+                           : rig.bank == Rig::numBanks + 2 ? downloads::vpo() : downloads::pyle();
         std::vector<sampler::section::Part> parts;
         if (const auto section = sampler::section::fromText (rig.instrument))
             parts = section->parts;
@@ -553,7 +558,7 @@ TEST_CASE ("Expansions: a copy saved from one goes to bank A; the browser lists 
         for (auto* c : browser.getChildren())
             if (auto* b = dynamic_cast<juce::TextButton*> (c); b != nullptr && b->getRadioGroupId() == 2)
                 banks.add (b->getButtonText());
-        CHECK (banks.joinIntoString ("|") == "All Banks|A|B|C|D|E|VSCO ORCHESTRA|SONATINA|VIRTUAL PLAYING");
+        CHECK (banks.joinIntoString ("|") == "All Banks|A|B|C|D|E|VSCO ORCHESTRA|SONATINA|VIRTUAL PLAYING|DECENT SAMPLES");
         CHECK_FALSE (browser.getExpansionsHeading().isEmpty());
 
         browser.selectForTest (r.processor.getRigLibrary().findFactory ("Sonatina Brass"));
@@ -571,4 +576,111 @@ TEST_CASE ("Expansions: a copy saved from one goes to bank A; the browser lists 
     downloads::setFolder ({});
     libraries.deleteRecursively();
     library::setFolders (userFolders);
+}
+
+// 0.22.0: Decent Samples' Lewis E. Pyle Violin (Lite), the owner's own copy (its licence: no sharing the samples). An
+// invented stand-in under its real folder and file names (libraries are never committed): a generated tone.
+TEST_CASE ("0.22.0: the Pyle violin: GET opens its page and never downloads; found in a folder holding its folder; DS01 plays it in the leader's chair", "[rigs][expansions]")
+{
+    const auto userFolders = library::folders();
+    const auto temp = juce::File::getSpecialLocation (juce::File::tempDirectory)
+                          .getChildFile ("pr7o-pyle-" + juce::String (juce::Random::getSystemRandom().nextInt64()));
+    downloads::setFolder (temp.getChildFile ("Libraries"));   // nothing downloaded
+    library::setFolders ({});
+    juce::StringArray opened;
+    downloads::setPageOpenerForTests ([&opened] (const juce::String& url) { opened.add (url); });
+    const auto& pyle = downloads::pyle();
+    CHECK_FALSE (pyle.canDownload());
+    CHECK (pyle.page.startsWith ("https://www.decentsamples.com/"));
+    CHECK (downloads::libraryFor (downloads::refFor (pyle, pyle.marker)) == &pyle);
+    CHECK_FALSE (downloads::isAvailable (pyle, {}));
+
+    {
+        RigRig r;
+        // GET: its page, never a download (the licence's choice).
+        r.processor.getLibrary (pyle);
+        CHECK (opened == juce::StringArray { pyle.page });
+        CHECK (r.processor.getDownload().getState() == downloads::Download::State::idle);
+
+        // The preset: the violin by reference, LEVEL +4 dB, LEGATO and AUTO SUSTAIN on, STAGE on in the leader's chair.
+        const auto* violin = r.processor.getRigLibrary().findFactory ("Solo Violin");
+        REQUIRE (violin != nullptr);
+        CHECK (violin->rig.getSlotName() == "DS01");
+        CHECK (violin->rig.instrument == downloads::refFor (pyle, "Lewis E Pyle Violin (Lite).sfz"));
+        CHECK (violin->rig.parameters.at (ParamIDs::instLevel) == 4.0f);   // (the leader's chair is near the mics: +12 peaked over 0 dBFS)
+        CHECK (violin->rig.parameters.at (ParamIDs::instLegato) == 1.0f);
+        CHECK (violin->rig.parameters.at (ParamIDs::stageOn) == 1.0f);
+        REQUIRE (violin->rig.seats.size() == 1);
+        CHECK (violin->rig.seats.begin()->second.x < 0.0f);   // (front left)
+
+        // Not on this computer: the browser says where to get it; its GET opens the page.
+        RigBrowser browser (r.processor);
+        browser.setSize (1400, 800);
+        browser.selectForTest (violin);
+        CHECK (browser.getInfoText().contains ("DECENT SAMPLES: "));
+        CHECK (browser.getInfoText().contains ("PLAYS PYLE VIOLIN: NOT FOUND ON THIS COMPUTER"));
+        REQUIRE (browser.getNeededLibrary() == &pyle);
+        CHECK (browser.getGetButton().isVisible());
+        CHECK (browser.getGetButton().getButtonText() == "GET PYLE VIOLIN (ITS PAGE)");
+        browser.getGetButton().onClick();
+        CHECK (opened.size() == 2);
+
+        // The LOAD browser's GET says the same, and after a click what to do next.
+        LibraryBrowser libraryBrowser;
+        libraryBrowser.setSize (1400, 700);
+        libraryBrowser.setDownload (&r.processor.getDownload());
+        libraryBrowser.onGet = [&r] (const downloads::Library& l) { r.processor.getLibrary (l); };
+        auto* get = libraryBrowser.getGetButton (pyle);
+        REQUIRE (get != nullptr);
+        CHECK (get->isVisible());
+        CHECK (get->getButtonText() == "GET PYLE VIOLIN (ITS PAGE)");
+        get->onClick();
+        CHECK (opened.size() == 3);
+        CHECK (libraryBrowser.getDownloadLine().contains ("ITS PAGE IS OPEN IN YOUR BROWSER"));
+
+        // The owner's copy: its folder inside a folder added in LOAD (one level down: the new rule).
+        const auto mine = temp.getChildFile ("My Samples");
+        const auto folder = mine.getChildFile ("Lewis E Pyle Violin (Lite) [SFZ]");
+        REQUIRE (folder.getChildFile ("Samples").createDirectory());
+        testkit::writeWav (folder.getChildFile ("Samples").getChildFile ("LPV_SUS_69_1.wav"), *testkit::sine (440.0, 1.5), 24);
+        REQUIRE (folder.getChildFile ("Lewis E Pyle Violin (Lite).sfz")
+                     .replaceWithText ("<group> volume=12\n<region> sample=Samples/LPV_SUS_69_1.wav key=69 lokey=55 hikey=91\n"));
+        library::setFolders ({ mine });
+        CHECK (downloads::isAvailable (pyle, library::folders()));
+        CHECK (downloads::resolve (violin->rig.instrument, library::folders()) == folder.getChildFile ("Lewis E Pyle Violin (Lite).sfz"));
+        browser.selectForTest (violin);
+        CHECK (browser.getNeededLibrary() == nullptr);
+        CHECK_FALSE (browser.getGetButton().isVisible());
+        libraryBrowser.setFolders ({ mine }, false);
+        CHECK_FALSE (libraryBrowser.getGetButton (pyle)->isVisible());
+        CHECK (libraryBrowser.getDownloadLine().isEmpty());   // (found: the line's done)
+
+        // DS01 plays it: the stand-in's A4, in the leader's chair.
+        r.processor.loadRig (*violin);
+        REQUIRE (r.processor.waitForInstrument());
+        INFO (r.processor.getLoadProblem());
+        REQUIRE (r.processor.getProgram() != nullptr);
+        CHECK (r.processor.getLoadProblem().isEmpty());
+        const auto parts = r.processor.getStageParts();
+        REQUIRE (parts.size() == 1);
+        CHECK (parts[0].moved);
+        CHECK (parts[0].seat.x < 0.0f);
+        juce::AudioBuffer<float> buffer (2, 256);
+        float peak = 0.0f;
+        for (int block = 0; block < 200; ++block)
+        {
+            juce::MidiBuffer midi;
+            if (block == 0)
+                midi.addEvent (juce::MidiMessage::noteOn (1, 69, 0.8f), 0);
+            buffer.clear();
+            r.processor.processBlock (buffer, midi);
+            peak = juce::jmax (peak, buffer.getMagnitude (0, 256));
+        }
+        CHECK (peak > 0.05f);
+    }
+
+    downloads::setPageOpenerForTests ({});
+    downloads::setFolder ({});
+    library::setFolders (userFolders);
+    temp.deleteRecursively();
 }

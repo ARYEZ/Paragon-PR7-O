@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.22.0
+
+**A solo violin: DS01 "Solo Violin", Decent Samples' Lewis E. Pyle Violin** (you: "add it to the pro-7 as the solo
+violin instrument", then "build option 1").
+
+- **New bank DECENT SAMPLES on PRESETS, with DS01 "Solo Violin"**: Lewis E. Pyle's violin (Pennsylvania, about 1895),
+  recorded by Decent Samples. LEGATO on so a line joins, AUTO SUSTAIN holds notes past their recordings, and THE STAGE
+  seats it in the leader's chair (front left) in a Concert Hall, at LEVEL +4 dB.
+- **It plays your own copy.** The violin is free from decentsamples.com, but its licence doesn't allow sharing the
+  samples, so PR7-O never downloads it: its GET button, **GET PYLE VIOLIN (ITS PAGE)**, opens the maker's page in your
+  browser instead. Once you have it, add the folder that holds `Lewis E Pyle Violin (Lite) [SFZ]` (or that folder
+  itself) in LOAD with ADD FOLDER..., or put it in PR7-O's Libraries folder.
+- **Library folders are searched one level deeper.** A folder you add in LOAD can now hold a library's own folder, for
+  every library's presets (VSCO, Sonatina, VPO too).
+- Fixed: adding a folder in LOAD left a GET button showing for a library that folder held.
+
 ## 0.21.1
 
 **A dot on the SETTINGS tab when an update is waiting** (you: "Add the dot").

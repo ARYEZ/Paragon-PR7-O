@@ -38,6 +38,15 @@ public:
     // A library's name as listed (a downloaded one by its name, not its folder's).
     static juce::String displayName (const juce::File& folder);
     bool isDownloadFolder (int index) const;
+    // Tests: a library's GET button (null: none), the line under the buttons.
+    juce::TextButton* getGetButton (const downloads::Library& l)
+    {
+        for (size_t i = 0; i < getFor.size(); ++i)
+            if (getFor[i] == &l)
+                return getButtons[(int) i];
+        return nullptr;
+    }
+    juce::String getDownloadLine() const { return downloadLine; }
 
     std::function<void (const juce::File&)> onLoad;
     std::function<void (const juce::StringArray&)> onLoadSection;
@@ -74,6 +83,8 @@ private:
     std::vector<const downloads::Library*> getFor;
     juce::TextButton cancelDownload { "CANCEL" };
     juce::String downloadLine;                       // "VSCO 2 CE: DOWNLOADING 34%" / why it failed
+    juce::String pageLine;   // 0.22.0: after GET opened a library's page: what to do next
+    const downloads::Library* pageFor = nullptr;   // (that library: the line goes once it's found)
     downloads::Download::State shownState = downloads::Download::State::idle;
     juce::Rectangle<int> downloadArea;
     juce::Rectangle<int> librariesArea, sectionsArea, instrumentsArea, detailsArea;

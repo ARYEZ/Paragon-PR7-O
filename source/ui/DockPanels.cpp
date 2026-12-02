@@ -170,7 +170,8 @@ void SettingsPage::paint (juce::Graphics& g)
     section (soundsArea, "THE SOUNDS", "PR7-O ships no samples: it plays SFZ instruments from your computer, and LOAD's GET buttons "
                                        "download three free ones: VSCO 2 CE (Versilian Studios, CC0), the Sonatina Symphonic "
                                        "Orchestra (Mattias Westlund, Peter Eastman; CC Sampling Plus 1.0) and Virtual Playing "
-                                       "Orchestra 3 (Paul Battersby; its sources' licences). Check a library's licence; never locked formats.");
+                                       "Orchestra 3 (Paul Battersby; its sources' licences). Decent Samples' Lewis E. Pyle Violin plays "
+                                       "from your own copy (GET opens its page). Check a library's licence; never locked formats.");
     section (updatesArea, "UPDATES", "Asks GitHub whether a newer PR7-O is out and shows what's new. UPDATE downloads it; it "
                                      "replaces this one when you close your DAW.");
     if (updater->getLastLine().isNotEmpty())

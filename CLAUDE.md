@@ -635,6 +635,29 @@ tools, which need the owner's riffs)
   `PARAGON_SNAPSHOT_UPDATES=lit` shows it on other pages. Test UiTests "0.21.1: the SETTINGS tab's dot..." (cases and
   the dot's pixels in family hues).
 
+## 0.22.0: the owner's Pyle violin, DS01 "Solo Violin" (the owner: "build option 1 ... this is just for my own personal use and i already have the violin downloaded")
+
+- **The library**: Decent Samples' Lewis E. Pyle Violin (Lite) [SFZ] (Dave Hilowitz / Decidedly, LLC; free from
+  decentsamples.com behind an email form). Its EULA: "You may not redistribute any of the samples or sample libraries on
+  their own, unless you have been given written permission by Decidedly, LLC": **never re-host or auto-download it**.
+  The owner keeps a copy in the private repo `ARYEZ/manuals` (`INSTRUMENTS/Lewis E Pyle Violin (Lite) [SFZ]/`: one SFZ,
+  22 sustains G3-G6 (C4 naming), 48 kHz 24-bit stereo, 5-13 s, one layer, no switches / loops; fetch only that folder:
+  `git clone --depth 1 --filter=blob:none --sparse` + `sparse-checkout set INSTRUMENTS`, the whole repo is huge).
+  Loaded through PR7-O: 0 problems / unread, all 22 held, AUTO SUSTAIN loops ~4 s (a held A4 steady for 20 s, a 3-4 dB
+  dip every 4 s from the recording's own bowing). decentsamples.com was added to the environment's allowed hosts.
+- `downloads::Library::page` / `canDownload()` (no `url`): `downloads::pyle()` (folder "Lewis E Pyle Violin (Lite)
+  [SFZ]", marker its SFZ, what "PYLE VIOLIN"); `processor.getLibrary` opens `page` (`downloads::openPage`,
+  `setPageOpenerForTests`) instead of downloading; `isAvailable (library, userFolders)`; `resolve` also looks one level
+  down (a user folder holding the library's folder: helps VSCO / Sonatina / VPO too). GET buttons read "GET PYLE VIOLIN
+  (ITS PAGE)" (LibraryBrowser: hidden once found anywhere, a line after the click, `getGetButton` / `getDownloadLine`;
+  RigBrowser: "NOT FOUND ON THIS COMPUTER"). `LibraryBrowser::setFolders` now refreshes the GET buttons (a folder just
+  added left them showing).
+- Expansion **DECENT SAMPLES "DS"** (appended): **DS01 "Solo Violin"**: LEVEL +4 dB (+12 peaked +2.4 dBFS: the leader's
+  chair is ~2 m from the mics, ~8 dB over the stage's 5 m reference; +4 peaks -5.6 / -9.7 dBFS on the real files),
+  LEGATO, AUTO SUSTAIN, STAGE on (Concert Hall), `seats` = the leader's chair (-1.6, 1.6) under
+  `section::describe (instrument)` (its name has "violin" but not "solo"). THE SOUNDS mentions it. Test RigTests "0.22.0:
+  the Pyle violin..." (an invented stand-in under the real names). Not checked: listening.
+
 ## The plan (`PR7-O PLAN.md`), next
 
 Sections are split only (0.4.0; layered was offered too: not asked for). Next in the order told to the owner:
