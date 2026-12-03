@@ -39,3 +39,7 @@ To make them again:
 2. `python3 art.py <ofl folder> <out folder>` writes `<group>.html`.
 3. `node render.js <out folder>` shoots each at 1.5x with Playwright.
 4. Save each PNG as a JPEG (quality 90). The plugin pulls every hue into 324-36 degrees on load (`orchestra::inFamily`).
+
+0.25.0: `solo_guitar.jpg` (the owner: "lets make the solo guitar artwork", with STRUM): a steel-string acoustic lying across,
+neck rising to the right, its sound hole kept clear of the circuits, a gold pick at the end of a strum's arcs; the HUD its
+open strings. The plugin shows it for one guitar (`orchestra::soloOf`).

@@ -232,7 +232,7 @@ juce::String articulationName (const sampler::Program::Articulation& a)
 }
 
 //==============================================================================
-InstrumentPage::InstrumentPage (ParagonX1AudioProcessor& p) : processor (p), face (p), map (p), stageView (p)
+InstrumentPage::InstrumentPage (ParagonX1AudioProcessor& p) : processor (p), face (p), map (p), stageView (p), strumView (p)
 {
     auto& state = processor.getParameters();
     rack.loadKey.setTooltip ("LOAD: an SFZ instrument (or one audio file, played across the keyboard from C3/C4). You can also drop one on this page.");
@@ -261,6 +261,7 @@ InstrumentPage::InstrumentPage (ParagonX1AudioProcessor& p) : processor (p), fac
     for (auto* c : std::initializer_list<juce::Component*> { &backdrop, &info, &map, &art })
         addAndMakeVisible (c);
     addChildComponent (stageView);
+    addChildComponent (strumView);   // 0.25.0
     addChildComponent (browser);
     browser.onLoad = [this] (const juce::File& file) { processor.loadInstrument (file); showLibrary (false); };
     browser.onLoadSection = [this] (const juce::StringArray& files)
@@ -275,7 +276,7 @@ InstrumentPage::InstrumentPage (ParagonX1AudioProcessor& p) : processor (p), fac
     browser.onGet = [this] (const downloads::Library& l) { processor.getLibrary (l); };
 
     // The INSTRUMENT / REGIONS switch over the picture panel.
-    for (auto* b : { &showPicture, &showStage, &showRegions })
+    for (auto* b : { &showPicture, &showStage, &showRegions, &showStrum })
     {
         b->setColour (juce::TextButton::buttonColourId, juce::Colour (0xff0d0a0e));
         b->setColour (juce::TextButton::buttonOnColourId, ParagonColours::accentDim);
@@ -289,6 +290,8 @@ InstrumentPage::InstrumentPage (ParagonX1AudioProcessor& p) : processor (p), fac
     showPicture.onClick = [this] { chooseRegions (false); };
     showStage.onClick = [this] { chooseStage(); };
     showRegions.onClick = [this] { chooseRegions (true); };
+    showStrum.setTooltip ("STRUM: hold a chord, press a strum key, and its notes play one string after another (for guitars)");
+    showStrum.onClick = [this] { chooseStrum(); };
 
     // The rack's knobs and menus, in its pearl black.
     Finish::paintAs (Finish::Type::pearlBlack);
@@ -433,12 +436,20 @@ void InstrumentPage::chooseRegions (bool regions)
 {
     regionsChosen = regions;
     stageChosen = false;
+    strumChosen = false;
     showView();
 }
 
 void InstrumentPage::chooseStage()
 {
     stageChosen = true;
+    strumChosen = false;
+    showView();
+}
+
+void InstrumentPage::chooseStrum()
+{
+    strumChosen = true;
     showView();
 }
 
@@ -448,19 +459,23 @@ void InstrumentPage::showView()
     // 0.19.0: the group's artwork always (nothing loaded: the empty glass).
     const auto hasPicture = true;
     const auto hasStage = shown != nullptr || shownFile.isNotEmpty();
-    const auto onStage = hasStage && stageChosen;
-    const auto showing = hasPicture && ! regionsChosen && ! onStage;
+    const auto onStrum = hasStage && strumChosen;   // 0.25.0
+    const auto onStage = hasStage && stageChosen && ! onStrum;
+    const auto showing = hasPicture && ! regionsChosen && ! onStage && ! onStrum;
     art.setVisible (showing);
     backdrop.setVisible (! showing);
     stageView.setVisible (onStage);
-    map.setVisible (! showing && ! onStage);
+    strumView.setVisible (onStrum);
+    map.setVisible (! showing && ! onStage && ! onStrum);
     info.setVisible (map.isVisible());   // 0.14.0: what the instrument holds, beside its regions
     showPicture.setVisible (hasPicture && hasStage);
     showStage.setVisible (hasStage);
     showRegions.setVisible (hasStage);
     showPicture.setToggleState (showing, juce::dontSendNotification);
     showStage.setToggleState (onStage, juce::dontSendNotification);
-    showRegions.setToggleState (! showing && ! onStage, juce::dontSendNotification);
+    showRegions.setToggleState (! showing && ! onStage && ! onStrum, juce::dontSendNotification);
+    showStrum.setVisible (hasStage);
+    showStrum.setToggleState (onStrum, juce::dontSendNotification);
     repaint (panelArea());
 }
 
@@ -895,7 +910,7 @@ void InstrumentPage::paintOverChildren (juce::Graphics& g)
     if (browser.isVisible())   // (0.11.0: the library browser covers the panels)
         return;
     // The panel's title over STAGE / REGIONS (0.19.0: the artwork has none: its lettering says it).
-    if (art.isVisible())
+    if (art.isVisible() || strumView.isVisible())   // (0.25.0: STRUM letters its own title)
         return;
     const juce::String title = stageView.isVisible() ? "THE STAGE: DRAG A PART TO ITS SEAT" : "ITS REGIONS: KEYS ACROSS, VELOCITY UP";
     DockStyle::drawTitle (g, panelArea().reduced (16, 0).withHeight (32), title);
@@ -930,7 +945,10 @@ void InstrumentPage::resized()
     map.setBounds (regions);
     art.setBounds (rackShown ? panel.reduced (2) : panel);
     stageView.setBounds (panel.reduced (2));
+    strumView.setBounds (panel.reduced (2));
     auto switches = panel.reduced (14, 0).withHeight (32).withSizeKeepingCentre (panel.getWidth() - 28, 22).translated (0, 6);
+    showStrum.setBounds (switches.removeFromRight (78));   // (0.25.0)
+    switches.removeFromRight (4);
     showRegions.setBounds (switches.removeFromRight (90));
     switches.removeFromRight (4);
     showStage.setBounds (switches.removeFromRight (78));   // (0.8.0)

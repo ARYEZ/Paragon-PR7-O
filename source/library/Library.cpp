@@ -27,6 +27,10 @@ namespace library
         const std::vector<Word>& words()
         {
             static const std::vector<Word> list {
+                // 0.25.0 (STRUM, for acoustic guitar libraries): guitars and their plucked family, with KEYS & HARP (the
+                // plucked group); first, so a guitar's other words ("Lead", "Tenor") don't decide.
+                { "bass guitar", "Bass Guitar", Section::keys }, { "guitar", "Guitars", Section::keys },
+                { "mandolin", "Mandolin", Section::keys }, { "banjo", "Banjo", Section::keys }, { "ukulele", "Ukulele", Section::keys },
                 { "1st violin", "1st Violins", Section::strings }, { "2nd violin", "2nd Violins", Section::strings },
                 { "violin", "Violins", Section::strings }, { "viola", "Violas", Section::strings },
                 { "cello", "Cellos", Section::strings }, { "celli", "Cellos", Section::strings },

@@ -5,7 +5,7 @@ cmake_minimum_required(VERSION 3.24)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "macOS architectures")
 
-project(ParagonX1 VERSION 0.24.0 LANGUAGES C CXX)
+project(ParagonX1 VERSION 0.25.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -68,7 +68,8 @@ juce_add_binary_data(ParagonX1Orchestra
         resources/orchestra/groups/solo_trombone.jpg
         resources/orchestra/groups/solo_flute.jpg
         resources/orchestra/groups/solo_oboe.jpg
-        resources/orchestra/groups/solo_clarinet.jpg)
+        resources/orchestra/groups/solo_clarinet.jpg
+        resources/orchestra/groups/solo_guitar.jpg)
 
 target_sources(ParagonX1
     PRIVATE
@@ -86,6 +87,7 @@ target_sources(ParagonX1
         source/library/Downloads.cpp
         source/dsp/stage/Stage.cpp
         source/dsp/sampler/Sampler.cpp
+        source/dsp/sampler/Strum.cpp
         source/dsp/sampler/DiskStreamer.cpp    # PR7-D's disk streaming, kept for the libraries (plan stage 3)
         source/dsp/mixer/MixerEffects.cpp      # PR7-D's mixer effects: THE MIXER's slots (0.15.0)
         source/dsp/mixer/PartMixer.cpp         # 0.15.0: THE MIXER, a strip per part and the section's
@@ -131,6 +133,7 @@ target_sources(ParagonX1
         source/ui/GroupArt.cpp
         source/ui/InstrumentFace.cpp
         source/ui/StageView.cpp
+        source/ui/StrumView.cpp
         source/ui/LibraryBrowser.cpp
         source/ui/SynthDisplays.cpp
         source/ui/InstrumentPage.cpp

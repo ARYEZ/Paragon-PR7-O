@@ -251,6 +251,7 @@ namespace sampler
         bool phraseGoingOn = false;    // 0.9.0: another key was down as this note began
         bool pedal = false;
         int keyswitch = -1;
+        int switchOverride = -1;   // (0.25.0, STRUM: while a muted strum starts, its articulation)
         // 0.16.0: the articulation (its keyswitch key) a note on `channel` plays: by channel (switchBy 2: the n-th on
         // channel n, while there are that many), else the one chosen.
         int switchFor (const Program&, int channel, const Settings&) const noexcept;

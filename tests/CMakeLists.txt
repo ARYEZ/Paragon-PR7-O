@@ -7,6 +7,7 @@ FetchContent_MakeAvailable(catch2)
 add_executable(ParagonX1Tests
     TestMain.cpp
     SamplerTests.cpp
+    StrumTests.cpp
     StageTests.cpp
     LibraryTests.cpp
     DownloadTests.cpp

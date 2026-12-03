@@ -15,6 +15,7 @@
 #include "dsp/mixer/PartMixer.h"
 #include "dsp/sampler/Sampler.h"
 #include "dsp/sampler/Section.h"
+#include "dsp/sampler/Strum.h"
 #include "dsp/stage/Seating.h"
 #include "dsp/stage/Stage.h"
 #include "rigs/RigLibrary.h"
@@ -150,6 +151,10 @@ public:
     juce::String getLoadProblem() const;   // why the last load gave nothing (empty: it didn't fail)
     bool waitForInstrument (int timeoutMs = 60000);   // the load finished and installed (tests; snapshots)
     const sampler::Sampler& getSampler() const noexcept { return sampler; }
+    // 0.25.0, STRUM: the strummer (its last strum, for the screen) and its settings now.
+    const sampler::Strummer& getStrummer() const noexcept { return strummer; }
+    sampler::Strummer::Settings getStrumSettings() const noexcept;
+    int getMutedSwitch() const noexcept { return mutedSwitch.load(); }   // the instrument's muted articulation (-1: none)
     // 0.2.0, KEYSWITCHES: the articulation chosen (its keyswitch key; -1 none), and choosing one (as pressing its key
     // does; applied at the next block). Kept in the project, not in presets (a preset's instrument starts on its default).
     int getKeyswitch() const noexcept { return sampler.getKeyswitch(); }
@@ -339,6 +344,9 @@ private:
     juce::MidiKeyboardState keyboardState;
     std::atomic<int> screenWheel { -1 }, screenExpression { -1 };   // 0.19.0: the panel's wheels, waiting for a block
     juce::MidiBuffer keyboardMidi;   // the DAW's MIDI plus the keyboard's, per block
+    sampler::Strummer strummer;      // 0.25.0: STRUM rewrites that block's notes...
+    juce::MidiBuffer strumMidi;      // ...into this, which the sampler plays
+    std::atomic<int> mutedSwitch { -1 };
     void retireOldData();
 
     // Smoothing stops zipper noise when OUTPUT, the preset's level or a send moves.

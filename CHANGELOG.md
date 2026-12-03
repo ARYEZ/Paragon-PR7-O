@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.25.0
+
+**STRUM, for guitars and anything with strings** (your brief "PR7-O_STRUM_brief.txt", then "Build it, use your
+suggestions for 1, 2 and lets make the solo guitar artwork").
+
+- **What it does:** a sampler normally starts every note of a chord on the same instant, like a keyboard. With STRUM on,
+  you hold the chord with one hand and hit a strum key with the other: the notes sound one string after another, from
+  the lowest up (DOWN) or the highest down (UP), the way a pick crosses the strings.
+- **The strum keys** sit under any guitar's range: **DOWN** C1 (MIDI 24), **UP** D1 (26), **MUTED DOWN** E1 (28),
+  **MUTED UP** F1 (29), **CHOKE** G1 (31). With PR7-O's default note names (middle C = C3) they show as C0 to G0. They
+  never reach the instrument, and the instrument's own keyswitches still work while you strum.
+- **The new STRUM tab** on the front panel (next to REGIONS): STRUM ON, STRUM MODE, a keyboard showing the strum keys
+  and where the loaded instrument plays (with a warning if the two overlap), and the last strum drawn string by string.
+  - **SPEED** (5-40 ms between strings), set by the **knob**, the **strum key's velocity** (harder = quicker: the
+    default), or a **controller** (CC 21 by default).
+  - **SPREAD** (0-10 ms of random timing, so no two strums are identical), **LAST STRINGS** (the last string up to
+    12 dB softer, as a real strum fades across the strings), **STRINGS** (6 or 7).
+  - **STRUM MODE** on: the held keys only choose the chord and make no sound until you strum. Off: they play as usual
+    and the strum keys add strums on top.
+- **Like a real guitar:** a string struck again stops its old note in 8 ms as the new one starts; MUTED strums are short
+  (played on the instrument's muted articulation when it has one named mute / palm / dead, otherwise each note dies
+  after about 70 ms); CHOKE stops everything within 10 ms; letting go of the chord lets the strings ring out with their
+  usual release. Strums land on the exact sample, also across buffer edges. LEGATO is off while STRUM is on.
+- **Off by default.** Old projects and presets open exactly as before, with STRUM off.
+- **Guitars** in your libraries are now filed under KEYS & HARP (with bass guitar, mandolin, banjo and ukulele), and a
+  single guitar shows a new **SOLO GUITAR** picture in the same grid and circuits style: a steel-string lying across,
+  its neck rising to the right, a gold pick at the end of a strum.
+- **Also in this release:** a test that "OPEN WITH THIS IN EVERY NEW PR7-O" really opens new copies with the preset you
+  chose.
+
 ## 0.24.0
 
 **Nine more solo instrument pictures** (you: "Aree there any other solo instruments", then "Build it and improve the

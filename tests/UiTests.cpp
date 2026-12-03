@@ -409,6 +409,55 @@ TEST_CASE ("COLOURS: the look-and-feel's, the keyboard's, the region map's and e
         CHECK (page.getGroupArt().getSolo() == orchestra::Solo::violin);
         CHECK (page.getFace().getScreen().group == "SOLO VIOLIN");
     }
+
+    // 0.25.0: a guitar: SOLO GUITAR; the STRUM tab, its keys switching STRUM and STRUM MODE, in the family's colours too.
+    {
+        auto& page = w.view->getInstrumentPage();
+        auto program = sampler::programFrom (testkit::sine (220.0), 60);
+        program->name = "Acoustic Guitar";
+        program->regions[0].loKey = 40;
+        program->regions[0].hiKey = 88;
+        program->index();
+        w.processor.setProgram (std::move (program), "/libraries/Acoustic Guitar.sfz");
+        page.refresh();
+        juce::Timer::callPendingTimersSynchronously();
+        CHECK (page.getGroupArt().getGroup() == library::Section::keys);
+        CHECK (page.getGroupArt().getSolo() == orchestra::Solo::guitar);
+        CHECK (page.getFace().getScreen().group == "SOLO GUITAR");
+        CHECK (page.getStrumTab().isVisible());
+        page.chooseStrum();
+        CHECK (page.isShowingStrum());
+        CHECK_FALSE (page.isShowingPicture());
+        auto& strum = page.getStrumView();
+        CHECK_FALSE (strum.showsOverlapWarning());   // (its notes start at 40, over the strum keys' 24-31)
+        CHECK (strum.getNumControls() == 6);
+        auto* on = w.processor.getParameters().getParameter (ParamIDs::strumOn);
+        auto* mode = w.processor.getParameters().getParameter (ParamIDs::strumMode);
+        CHECK (on->getValue() < 0.5f);
+        strum.getOnKey().onClick();
+        CHECK (on->getValue() > 0.5f);
+        CHECK (strum.getOnKey().getToggleState());
+        CHECK (mode->getValue() > 0.5f);
+        strum.getModeKey().onClick();
+        CHECK (mode->getValue() < 0.5f);
+        strum.getModeKey().onClick();
+        CHECK (mode->getValue() > 0.5f);
+        scan ({ 52, 55, 59, 64 }, "the STRUM tab");
+        CHECK (page.isShowingStrum());
+        page.chooseRegions (false);
+        CHECK (page.isShowingPicture());
+        strum.getOnKey().onClick();
+        CHECK (on->getValue() < 0.5f);
+
+        // An instrument with notes on the strum keys: the tab says so.
+        auto low = sampler::programFrom (testkit::sine (220.0), 60);
+        low->name = "Low Piano";
+        low->regions[0].loKey = 21;
+        low->regions[0].hiKey = 108;
+        low->index();
+        w.processor.setProgram (std::move (low), "/libraries/Low Piano.sfz");
+        CHECK (strum.showsOverlapWarning());
+    }
 }
 
 TEST_CASE ("THE INSTRUMENT page 0.2.0: an instrument's articulations, named as the keyboard names keys; clicking switches; the map shows the one chosen", "[ui][keyswitch]")
@@ -811,6 +860,14 @@ TEST_CASE ("THE INSTRUMENT page 0.19.0: the group of an instrument or section; e
     CHECK (orchestra::soloOf ("{sfz:vpo}/Woodwinds/english-horn-SOLO-sustain.sfz") == Solo::none);
     CHECK (orchestra::soloOf ("/sso/Brass/Bass Trombone Solo Sustain.sfz") == Solo::none);
     CHECK (orchestra::soloOf ("{sfz:vsco}/FluteSoft.sfz") == Solo::flute);   // ("ft" but no stop length)
+    // 0.25.0: guitars (KEYS & HARP; one guitar: SOLO GUITAR), not a bass guitar or an ensemble of them.
+    CHECK (orchestra::groupOf ("/lib/MDM Acoustic Guitar v1.0 F.sfz") == Section::keys);
+    CHECK (orchestra::soloOf ("/lib/MDM Acoustic Guitar v1.0 F.sfz") == Solo::guitar);
+    CHECK (orchestra::soloOf ("/lib/Nylon Guitar Sustain.sfz") == Solo::guitar);
+    CHECK (orchestra::soloOf ("/lib/Guitar Solo.sfz") == Solo::guitar);
+    CHECK (orchestra::soloOf ("/lib/Guitars Ensemble.sfz") == Solo::none);
+    CHECK (orchestra::soloOf ("/lib/Bass Guitar Fingered.sfz") == Solo::none);
+    CHECK (orchestra::soloName (Solo::guitar) == "SOLO GUITAR");
     CHECK (orchestra::soloName (Solo::bass) == "SOLO BASS");
     CHECK (orchestra::soloName (Solo::clarinet) == "SOLO CLARINET");
 
