@@ -602,13 +602,15 @@ GUITAR_BODY = mirrored ([("M", 1090, 95), ("C", 1072, 95, 1058, 101, 1058, 116),
                          ("C", 1064, 160, 1042, 168, 1042, 192), ("C", 1042, 216, 1064, 229, 1090, 229)])
 
 def solo_guitar():
-    cx, h, tilt = 990, 124, 62
+    # Proportions of a real 14-fret steel-string (0.25.1, the owner: "The neck ... seems too long"): the neck from the nut
+    # to the body 0.70 of the body's length, the headstock 0.30; the bridge where the scale puts it (nut + scale).
+    cx, h, tilt = 990, 140, 62
     top = 132 - h / 2
     pivot = f"{cx} {top + h * 0.5:.0f}"
     k = h / 133.0
-    hole_y, hole_r = top + 0.34 * h, 0.12 * h
-    bridge_y = top + 0.80 * h
-    neck_len, head_len = 0.95 * h, 0.30 * h
+    hole_y, hole_r = top + 0.30 * h, 0.115 * h
+    neck_len, head_len = 0.70 * h, 0.30 * h
+    bridge_y = top - neck_len + neck_len / (1 - 2 ** (-14 / 12))
     nut_y = top - neck_len
     head_top = nut_y - head_len
     spread_bridge, spread_nut = 5.2 * k, 3.6 * k   # (the strings' half-width at the saddle and the nut)
@@ -700,7 +702,7 @@ SOLOS = [
     ("flute", "SOLO FLUTE", lambda: blown("sfl", flute, 1.55, 70, 70, False, ("C4 — C7", "C // BOEHM", "PRINCIPAL'S CHAIR"))),
     ("oboe", "SOLO OBOE", lambda: blown("sob", oboe, 1.85, 22, 90, False, ("Bb3 — A6", "C // DOUBLE REED", "PRINCIPAL'S CHAIR"))),
     ("clarinet", "SOLO CLARINET", lambda: blown("scl", clarinet, 1.75, 22, 90, False, ("D3 — Bb6", "Bb // SINGLE REED", "PRINCIPAL'S CHAIR"))),
-    ("guitar", "SOLO GUITAR", solo_guitar),   # (0.25.0)
+    ("guitar", "ACOUSTIC GUITAR", solo_guitar),   # (0.25.0; named ACOUSTIC GUITAR in 0.25.1)
 ]
 
 GROUPS = [

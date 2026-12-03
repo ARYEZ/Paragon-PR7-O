@@ -751,6 +751,12 @@ batch of nine; after the mock-ups: "Build it and improve the bass and cello")
 - The DEFAULT PRESET test (RigTests "THE DEFAULT PRESET: ...", the owner: "Can I have it load up by default with a
   specific preset loaded", then "Add the test") went out with this release.
 
+## Next release (unreleased): ACOUSTIC GUITAR (the owner: "The neck on the acoustic guitar seems too long. Also it should be named Acoustic Guitar")
+
+- `solo_guitar()` at a real 14-fret steel-string's proportions: neck nut-to-body 0.70 of the body (was 0.95), the bridge
+  at nut + scale (0.56 down the body, was 0.80), hole at 0.30, h 140 (was 124). Lettered ACOUSTIC GUITAR; `soloName`
+  ACOUSTIC GUITAR; a guitar named "electric" / "elec " keeps KEYS & HARP's picture (the picture says acoustic).
+
 ## The plan (`PR7-O PLAN.md`), next
 
 Sections are split only (0.4.0; layered was offered too: not asked for). Next in the order told to the owner:

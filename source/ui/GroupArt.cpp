@@ -115,7 +115,7 @@ namespace
         { orchestra::Solo::flute,    "Flute",    "SOLO FLUTE",    "solo_flute_jpg" },
         { orchestra::Solo::oboe,     "Oboe",     "SOLO OBOE",     "solo_oboe_jpg" },
         { orchestra::Solo::clarinet, "Clarinet", "SOLO CLARINET", "solo_clarinet_jpg" },
-        { orchestra::Solo::guitar,   "Guitar",   "SOLO GUITAR",   "solo_guitar_jpg" },
+        { orchestra::Solo::guitar,   "Guitar",   "ACOUSTIC GUITAR", "solo_guitar_jpg" },
     };
     static_assert (std::size (solos) == orchestra::numSolos);
 
@@ -169,6 +169,9 @@ orchestra::Solo orchestra::soloOf (const juce::String& instrument)
                                                           { "Trombones", Solo::trombone }, { "Flutes", Solo::flute },
                                                           { "Oboes", Solo::oboe }, { "Clarinets", Solo::clarinet },
                                                           { "Guitars", Solo::guitar } };   // (0.25.0: a guitar, one player)
+    // (0.25.1: the picture is named ACOUSTIC GUITAR, so an electric guitar keeps KEYS & HARP's.)
+    if (said == "Guitars" && (label.containsIgnoreCase ("electric") || label.containsIgnoreCase ("elec ")))
+        return Solo::none;
     for (const auto& [word, solo] : winds)
         if (said == word)
             return namesEnsemble (label, folder) ? Solo::none : solo;

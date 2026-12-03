@@ -423,7 +423,7 @@ TEST_CASE ("COLOURS: the look-and-feel's, the keyboard's, the region map's and e
         juce::Timer::callPendingTimersSynchronously();
         CHECK (page.getGroupArt().getGroup() == library::Section::keys);
         CHECK (page.getGroupArt().getSolo() == orchestra::Solo::guitar);
-        CHECK (page.getFace().getScreen().group == "SOLO GUITAR");
+        CHECK (page.getFace().getScreen().group == "ACOUSTIC GUITAR");
         CHECK (page.getStrumTab().isVisible());
         page.chooseStrum();
         CHECK (page.isShowingStrum());
@@ -867,7 +867,9 @@ TEST_CASE ("THE INSTRUMENT page 0.19.0: the group of an instrument or section; e
     CHECK (orchestra::soloOf ("/lib/Guitar Solo.sfz") == Solo::guitar);
     CHECK (orchestra::soloOf ("/lib/Guitars Ensemble.sfz") == Solo::none);
     CHECK (orchestra::soloOf ("/lib/Bass Guitar Fingered.sfz") == Solo::none);
-    CHECK (orchestra::soloName (Solo::guitar) == "SOLO GUITAR");
+    CHECK (orchestra::soloName (Solo::guitar) == "ACOUSTIC GUITAR");
+    CHECK (orchestra::soloOf ("/lib/Electric Guitar Clean.sfz") == Solo::none);   // (0.25.1: the picture says acoustic)
+    CHECK (orchestra::groupOf ("/lib/Electric Guitar Clean.sfz") == Section::keys);
     CHECK (orchestra::soloName (Solo::bass) == "SOLO BASS");
     CHECK (orchestra::soloName (Solo::clarinet) == "SOLO CLARINET");
 
