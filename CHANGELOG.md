@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.25.1
+
+**The guitar picture fixed and renamed** (you: "The neck on the acoustic guitar seems too long. Also it should be named
+Acoustic Guitar").
+
+- **A real guitar's proportions:** the neck was drawn nearly as long as the body; on a steel-string acoustic the neck
+  up to the body is only about 0.7 of the body's length. The bridge also moved to where a real guitar's string length
+  puts it (it sat too near the tail, stretching the strings further).
+- **Named ACOUSTIC GUITAR** on the picture and on the screen (it said SOLO GUITAR).
+- Because the picture now says acoustic, a file named "electric" shows the KEYS & HARP picture instead.
+
 ## 0.25.0
 
 **STRUM, for guitars and anything with strings** (your brief "PR7-O_STRUM_brief.txt", then "Build it, use your

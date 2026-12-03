@@ -43,4 +43,4 @@ To make them again:
 0.25.0: `solo_guitar.jpg` (the owner: "lets make the solo guitar artwork", with STRUM): a steel-string acoustic lying across,
 neck rising to the right, its sound hole kept clear of the circuits, a gold pick at the end of a strum's arcs; the HUD its
 open strings. The plugin shows it for one guitar (`orchestra::soloOf`).
-Next release: the guitar at a real steel-string's proportions (the neck was too long) and lettered ACOUSTIC GUITAR (the owner).
+0.25.1: the guitar at a real steel-string's proportions (the neck was too long) and lettered ACOUSTIC GUITAR (the owner).
