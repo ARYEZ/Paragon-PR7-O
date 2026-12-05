@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.25.2
+
+- **CHECK FOR UPDATES works when GitHub is asked too often.** GitHub answers its update address only 60 times an hour per internet connection, and every Paragon app and plug-in on the computer (and PR7-U, which asks for all of them at once) counts against the same 60, so the check stopped at "GitHub answered 403 (asked too often)". When GitHub's API says no, the newest release is now read from GitHub's web pages instead (its page, its files list, and every newer version's notes from its CHANGELOG.md), which that limit doesn't cover (`Updates.cpp`, the family's copy).
+
 ## 0.25.1
 
 **The guitar picture fixed and renamed** (you: "The neck on the acoustic guitar seems too long. Also it should be named
