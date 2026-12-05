@@ -27,6 +27,7 @@
 //   PARAGON_SNAPSHOT_ROUTING=1       the INSTRUMENT page's rack on its ROUTING page (0.5.0)
 //   PARAGON_SNAPSHOT_REGIONS=1       the region map instead of the instrument's picture (0.5.0)
 //   PARAGON_SNAPSHOT_STAGE=1         the STAGE view and the rack's STAGE page (0.8.0)
+//   PARAGON_SNAPSHOT_STRUM=1         the STRUM view, STRUM on, a chord strummed down (0.25.0)
 //   PARAGON_SNAPSHOT_ENSEMBLE=1      the rack's ENSEMBLE page (0.10.0)
 //   PARAGON_SNAPSHOT_SWITCHES=1      the rack's ARTICULATIONS page (0.14.0)
 //   PARAGON_SNAPSHOT_PAGE=mixer      THE MIXER (0.15.0; PARAGON_SNAPSHOT_MIXERDEMO=1: strips set; _MIXERFX=<strip>,<slot>: its editor)
@@ -420,6 +421,24 @@ TEST_CASE ("Render the editor to a PNG", "[.][snapshot]")
     {
         view->getInstrumentPage().getRack().setPage (InstrumentRack::Page::stage);
         view->getInstrumentPage().chooseStage();
+    }
+    if (env ("PARAGON_SNAPSHOT_STRUM") == "1")
+    {
+        auto* on = processor.getParameters().getParameter (ParamIDs::strumOn);
+        on->setValueNotifyingHost (1.0f);
+        processor.setPlayConfigDetails (0, 2, 48000.0, 512);
+        processor.prepareToPlay (48000.0, 512);
+        juce::AudioBuffer<float> audio (2, 512);
+        juce::MidiBuffer notes;
+        for (auto k : { 40, 45, 50, 55, 59, 64 })
+            notes.addEvent (juce::MidiMessage::noteOn (1, k, (juce::uint8) 100), 0);
+        notes.addEvent (juce::MidiMessage::noteOn (1, sampler::Strummer::downKey, (juce::uint8) 90), 10);
+        for (int block = 0; block < 8; ++block)
+        {
+            processor.processBlock (audio, notes);
+            notes.clear();
+        }
+        view->getInstrumentPage().chooseStrum();
     }
     if (env ("PARAGON_SNAPSHOT_SWITCHES") == "1")   // (0.14.0: after STAGE, so the stage picture shows with it)
         view->getInstrumentPage().getRack().setPage (InstrumentRack::Page::articulations);

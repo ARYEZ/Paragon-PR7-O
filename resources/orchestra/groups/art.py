@@ -594,6 +594,104 @@ def blown(tag, make, k, tilt, pivot_up, waves, lines):
 
 # The other solo pictures (0.24.0; the owner: "Build it and improve the bass and cello", after the nine mock-ups):
 # (file name, lettering, scene). Written as solo_<name>.html beside SOLO VIOLIN's.
+# ---- SOLO GUITAR (0.25.0; the owner: "lets make the solo guitar artwork", with STRUM): a steel-string acoustic in the
+# solo pictures' look: its own outline (GUITAR_BODY), a round sound hole and rosette, the bridge and scratchplate, a long
+# fretted neck and a headstock with six tuners; circuits inside the body around the hole, its six strings as beams, a gold
+# pick at the end of a down-strum's arcs where the violin has its bow; the HUD its open strings.
+GUITAR_BODY = mirrored ([("M", 1090, 95), ("C", 1072, 95, 1058, 101, 1058, 116), ("C", 1058, 130, 1068, 136, 1066, 148),
+                         ("C", 1064, 160, 1042, 168, 1042, 192), ("C", 1042, 216, 1064, 229, 1090, 229)])
+
+def solo_guitar():
+    # Proportions of a real 14-fret steel-string (0.25.1, the owner: "The neck ... seems too long"): the neck from the nut
+    # to the body 0.70 of the body's length, the headstock 0.30; the bridge where the scale puts it (nut + scale).
+    cx, h, tilt = 990, 140, 62
+    top = 132 - h / 2
+    pivot = f"{cx} {top + h * 0.5:.0f}"
+    k = h / 133.0
+    hole_y, hole_r = top + 0.30 * h, 0.115 * h
+    neck_len, head_len = 0.70 * h, 0.30 * h
+    bridge_y = top - neck_len + neck_len / (1 - 2 ** (-14 / 12))
+    nut_y = top - neck_len
+    head_top = nut_y - head_len
+    spread_bridge, spread_nut = 5.2 * k, 3.6 * k   # (the strings' half-width at the saddle and the nut)
+    def string_x(i, at_nut):
+        sp = spread_nut if at_nut else spread_bridge
+        return cx - sp + i * 2 * sp / 5
+
+    def drawn(main):
+        out = ""
+        if main:
+            # the strings as beams, up through the frame and down to the bridge
+            beams = "".join(f'<line x1="{string_x(i, True) + (string_x(i, True) - string_x(i, False)) * 0.9:.1f}" y1="{nut_y - 1.5 * neck_len:.1f}" '
+                            f'x2="{string_x(i, False):.1f}" y2="{bridge_y:.1f}"/>' for i in range(6))
+            out += f'<g filter="url(#glow6)" stroke="{PINK}" stroke-width="2.4" opacity="0.4">{beams}</g><g stroke="{PEARL}" stroke-width="0.7" opacity="0.6">{beams}</g>'
+            # circuits inside the body, then the sound hole cleared over them
+            r = random.Random(25)
+            traces = []
+            for _ in range(int(h / 2.4)):
+                x, y = r.uniform(cx - 0.42 * h, cx + 0.42 * h), r.uniform(top + 8, top + h - 6)
+                d = f"M{x:.0f},{y:.0f}"
+                for _ in range(r.randint(2, 4)):
+                    if r.random() < 0.5: x += r.choice([-1, 1]) * r.uniform(6, 0.2 * h)
+                    else: y += r.choice([-1, 1]) * r.uniform(5, 0.15 * h)
+                    d += f" L{x:.0f},{y:.0f}"
+                traces.append(f'<path d="{d}"/><circle cx="{x:.0f}" cy="{y:.0f}" r="2.3" fill="{GOLD}" stroke="none"/>')
+            t = "".join(traces)
+            out += (f'<defs><clipPath id="sgBody"><path d="{body(cx, top, h, 0.08, GUITAR_BODY)}"/></clipPath></defs><g clip-path="url(#sgBody)">'
+                    f'<g filter="url(#glow6)" stroke="{GOLD}" stroke-width="2.2" fill="none" opacity="0.55">{t}</g>'
+                    f'<g stroke="{GOLD}" stroke-width="1.2" fill="none" opacity="0.95">{t}</g></g>')
+            out += f'<circle cx="{cx}" cy="{hole_y:.1f}" r="{hole_r + 4:.1f}" fill="#160a0e"/>'
+        p = f'<path d="{body(cx, top, h, shape=GUITAR_BODY)}"/>'
+        if main:
+            p += f'<path d="{body(cx, top, h, 0.1, GUITAR_BODY)}" opacity="0.55"/>'
+        p += f'<circle cx="{cx}" cy="{hole_y:.1f}" r="{hole_r:.1f}"/><circle cx="{cx}" cy="{hole_y:.1f}" r="{hole_r + 3.2:.1f}" opacity="0.6"/>'
+        # the scratchplate (below the hole, the treble side) and the bridge
+        p += (f'<path d="M{cx + hole_r * 0.5:.1f},{hole_y + hole_r * 0.9:.1f} C{cx + hole_r * 1.9:.1f},{hole_y + hole_r * 0.4:.1f} '
+              f'{cx + hole_r * 2.3:.1f},{hole_y + hole_r * 1.9:.1f} {cx + hole_r * 1.3:.1f},{hole_y + hole_r * 2.6:.1f} '
+              f'C{cx + hole_r * 0.6:.1f},{hole_y + hole_r * 2.9:.1f} {cx + hole_r * 0.2:.1f},{hole_y + hole_r * 1.6:.1f} {cx + hole_r * 0.5:.1f},{hole_y + hole_r * 0.9:.1f} Z" opacity="0.7"/>')
+        p += f'<rect x="{cx - 0.17 * h:.1f}" y="{bridge_y - 0.025 * h:.1f}" width="{0.34 * h:.1f}" height="{0.05 * h:.1f}" rx="2"/>'
+        # the neck (narrowing to the nut), its frets, the headstock
+        wb, wn = 6.2 * k, 4.6 * k
+        p += f'<path d="M{cx - wb:.1f},{top + 2:.1f} L{cx - wn:.1f},{nut_y:.1f} L{cx + wn:.1f},{nut_y:.1f} L{cx + wb:.1f},{top + 2:.1f}"/>'
+        scale = neck_len / (1 - 2 ** (-14 / 12))   # (the body joins the neck at the 14th fret)
+        frets = ""
+        for f in range(1, 15):
+            y = nut_y + scale * (1 - 2 ** (-f / 12))
+            w = wn + (wb - wn) * (y - nut_y) / neck_len
+            frets += f'<line x1="{cx - w:.1f}" y1="{y:.1f}" x2="{cx + w:.1f}" y2="{y:.1f}"/>'
+        p += f'<g opacity="0.55">{frets}</g>'
+        p += (f'<path d="M{cx - wn:.1f},{nut_y:.1f} L{cx - wn * 1.7:.1f},{head_top + 6:.1f} Q{cx},{head_top - 3:.1f} {cx + wn * 1.7:.1f},{head_top + 6:.1f} '
+              f'L{cx + wn:.1f},{nut_y:.1f} Z"/>')
+        out += neon(p, ORANGE, 1.8)
+        # the strings (pearl), the tuners (gold)
+        strings = "".join(f'<line x1="{string_x(i, False):.1f}" y1="{bridge_y:.1f}" x2="{string_x(i, True):.1f}" y2="{nut_y:.1f}"/>' for i in range(6))
+        tuners = []
+        for i in range(6):
+            side = -1 if i < 3 else 1
+            ty = head_top + 8 + (i % 3) * (head_len - 12) / 3
+            tx = cx + side * wn * 1.55
+            strings += f'<line x1="{string_x(i, True):.1f}" y1="{nut_y:.1f}" x2="{tx:.1f}" y2="{ty:.1f}" opacity="0.6"/>'
+            tuners.append((tx + side * 4, ty, 2.4))
+        out += f'<g stroke="{PEARL}" stroke-width="0.7" opacity="0.9">{strings}</g>'
+        if main:
+            out += gold("", tuners)
+        return out
+
+    s = f'<g transform="translate(0,{2*HZ}) scale(1,-1)" opacity="0.14"><g transform="rotate({tilt} {pivot})">{drawn(False)}</g></g>'
+    s += f'<g transform="rotate({tilt} {pivot})">{drawn(True)}'
+    # a down-strum across the strings between the hole and the bridge: gold arcs, the pick at their end
+    sy = (hole_y + bridge_y) / 2 - 4
+    arcs = "".join(f'<path d="M{cx - 40 + i * 4:.1f},{sy - 18 + i * 11:.1f} Q{cx:.1f},{sy - 6 + i * 11:.1f} {cx + 40 - i * 4:.1f},{sy - 18 + i * 11:.1f}" opacity="{1.0 - i * 0.28:.2f}"/>' for i in range(3))
+    s += neon(arcs, GOLD, 1.8)
+    px, py = cx + 50, sy - 24
+    pick = (f'M{px - 9:.1f},{py - 7:.1f} Q{px:.1f},{py - 13:.1f} {px + 9:.1f},{py - 7:.1f} Q{px + 7:.1f},{py + 6:.1f} {px:.1f},{py + 13:.1f} '
+            f'Q{px - 7:.1f},{py + 6:.1f} {px - 9:.1f},{py - 7:.1f} Z')
+    s += (f'<path d="{pick}" fill="{GOLD}" opacity="0.8" filter="url(#glow6)"/><path d="{pick}" fill="{GOLD}"/>'
+          f'<path d="{pick}" fill="none" stroke="{PEARL}" stroke-width="0.8" opacity="0.8"/>')
+    s += '</g>'
+    return wrap("sgt", s + hud("E2 · A2 · D3 · G3 · B3 · E4", "STEEL // 6 STR", "STRUM // DOWN · UP"))
+
+
 SOLOS = [
     ("viola", "SOLO VIOLA", lambda: bowed("sva", 126, 0.42, -16, PINK, 12, 0, ((880, 196), (1222, 74)), ("C3 · G3 · D4 · A4", "SOLO // 4 STR", "PRINCIPAL'S CHAIR"))),
     ("cello", "SOLO CELLO", lambda: bowed("svc", 114, 0.38, -10, RED, 13, 20, ((870, 176), (1230, 112)), ("C2 · G2 · D3 · A3", "SOLO // 4 STR", "PRINCIPAL'S CHAIR"), CELLO_BODY)),
@@ -604,6 +702,7 @@ SOLOS = [
     ("flute", "SOLO FLUTE", lambda: blown("sfl", flute, 1.55, 70, 70, False, ("C4 — C7", "C // BOEHM", "PRINCIPAL'S CHAIR"))),
     ("oboe", "SOLO OBOE", lambda: blown("sob", oboe, 1.85, 22, 90, False, ("Bb3 — A6", "C // DOUBLE REED", "PRINCIPAL'S CHAIR"))),
     ("clarinet", "SOLO CLARINET", lambda: blown("scl", clarinet, 1.75, 22, 90, False, ("D3 — Bb6", "Bb // SINGLE REED", "PRINCIPAL'S CHAIR"))),
+    ("guitar", "ACOUSTIC GUITAR", solo_guitar),   # (0.25.0; named ACOUSTIC GUITAR in 0.25.1)
 ]
 
 GROUPS = [

@@ -115,6 +115,7 @@ namespace
         { orchestra::Solo::flute,    "Flute",    "SOLO FLUTE",    "solo_flute_jpg" },
         { orchestra::Solo::oboe,     "Oboe",     "SOLO OBOE",     "solo_oboe_jpg" },
         { orchestra::Solo::clarinet, "Clarinet", "SOLO CLARINET", "solo_clarinet_jpg" },
+        { orchestra::Solo::guitar,   "Guitar",   "ACOUSTIC GUITAR", "solo_guitar_jpg" },
     };
     static_assert (std::size (solos) == orchestra::numSolos);
 
@@ -131,7 +132,7 @@ namespace
     {
         auto words = " " + name.toLowerCase().replaceCharacters ("-_()", "    ") + " ";
         for (const auto* w : { " sec ", " section ", " ens ", " ensemble ", " a2 ", " a3 ", " a4 ", " tutti ",
-                               " trumpets ", " horns ", " trombones ", " flutes ", " oboes ", " clarinets " })
+                               " trumpets ", " horns ", " trombones ", " flutes ", " oboes ", " clarinets ", " guitars " })
             if (words.contains (w))
                 return true;
         if (name.containsIgnoreCase ("ens-") || name.containsIgnoreCase ("ens ") || name.endsWithIgnoreCase ("ens"))
@@ -166,7 +167,11 @@ orchestra::Solo orchestra::soloOf (const juce::String& instrument)
     // Wind players: one to a part unless the name says otherwise.
     static const std::pair<const char*, Solo> winds[] = { { "Trumpets", Solo::trumpet }, { "Horns", Solo::horn },
                                                           { "Trombones", Solo::trombone }, { "Flutes", Solo::flute },
-                                                          { "Oboes", Solo::oboe }, { "Clarinets", Solo::clarinet } };
+                                                          { "Oboes", Solo::oboe }, { "Clarinets", Solo::clarinet },
+                                                          { "Guitars", Solo::guitar } };   // (0.25.0: a guitar, one player)
+    // (0.25.1: the picture is named ACOUSTIC GUITAR, so an electric guitar keeps KEYS & HARP's.)
+    if (said == "Guitars" && (label.containsIgnoreCase ("electric") || label.containsIgnoreCase ("elec ")))
+        return Solo::none;
     for (const auto& [word, solo] : winds)
         if (said == word)
             return namesEnsemble (label, folder) ? Solo::none : solo;

@@ -17,6 +17,7 @@ namespace
     constexpr int pr7o080 = 45;   // PR7-O 0.8.0: THE STAGE
     constexpr int pr7o0100 = 46;  // PR7-O 0.10.0: THE ENSEMBLE
     constexpr int pr7o0160 = 47;  // PR7-O 0.16.0: ARTICULATIONS by controller or channel
+    constexpr int pr7o0250 = 48;  // PR7-O 0.25.0: STRUM
 
     const ToText asDb = [] (float value, int) { return juce::String (value, 1) + " dB"; };
     const ToText asPercent = [] (float value, int) { return juce::String (juce::roundToInt (value * 100.0f)) + "%"; };
@@ -111,6 +112,19 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
         // (CC 20 by default: a controller MIDI leaves unassigned, so nothing else answers to it)
         add (layout, artSwitchCC, "Switch CC", { 0.0f, 127.0f, 1.0f }, 20.0f,
              [] (float v, int) { return "CC " + juce::String (juce::roundToInt (v)); }, pr7o0160);
+        addSwitch (layout, strumOn, "Strum", false, pr7o0250);
+        addSwitch (layout, strumMode, "Strum Mode", true, pr7o0250);
+        add (layout, strumSpeed, "Strum Speed", { 5.0f, 40.0f, 0.1f }, 12.0f,
+             [] (float v, int) { return juce::String (juce::roundToInt (v)) + " ms"; }, pr7o0250);
+        addChoice (layout, strumSpeedBy, "Strum Speed By", strumSpeedByNames, 1, pr7o0250);
+        // (CC 21 by default: unassigned in MIDI, and the switch CC's neighbour)
+        add (layout, strumCC, "Strum CC", { 0.0f, 127.0f, 1.0f }, 21.0f,
+             [] (float v, int) { return "CC " + juce::String (juce::roundToInt (v)); }, pr7o0250);
+        add (layout, strumSpread, "Strum Spread", { 0.0f, 10.0f, 0.1f }, 2.0f,
+             [] (float v, int) { return v < 0.05f ? juce::String ("Off") : juce::String (v, 1) + " ms"; }, pr7o0250);
+        add (layout, strumSoften, "Last Strings", { 0.0f, 12.0f, 0.1f }, 2.0f,
+             [] (float v, int) { return v < 0.05f ? juce::String ("0 dB") : "-" + juce::String (v, 1) + " dB"; }, pr7o0250);
+        addChoice (layout, strumStrings, "Strings", strumStringsNames, 0, pr7o0250);
         addChoice (layout, midiChannel, "MIDI Channel", midiChannelNames, 0, pr7o010);
         addChoice (layout, noteNames, "Note Names", notenames::choiceNames, 0, pr7o010);
     }

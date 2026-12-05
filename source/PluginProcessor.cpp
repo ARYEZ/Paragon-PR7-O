@@ -109,6 +109,8 @@ void ParagonX1AudioProcessor::prepareToPlay (double sampleRate, int samplesPerBl
 {
     preparedBlockSize = juce::jmax (1, samplesPerBlock);
     keyboardMidi.ensureSize (2048);
+    strumMidi.ensureSize (4096);
+    strummer.reset();
     keyboardState.reset();
     sampler.prepare (sampleRate);
     instrumentBuffer.setSize (2, preparedBlockSize);
@@ -597,6 +599,23 @@ bool ParagonX1AudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts
         && (output == juce::AudioChannelSet::mono() || output == juce::AudioChannelSet::stereo());
 }
 
+sampler::Strummer::Settings ParagonX1AudioProcessor::getStrumSettings() const noexcept
+{
+    sampler::Strummer::Settings s;
+    s.on = isOn (ParamIDs::strumOn);
+    s.mode = isOn (ParamIDs::strumMode);
+    s.speedMs = param (ParamIDs::strumSpeed);
+    s.speedBy = juce::roundToInt (param (ParamIDs::strumSpeedBy));
+    s.cc = juce::roundToInt (param (ParamIDs::strumCC));
+    s.spreadMs = param (ParamIDs::strumSpread);
+    s.softenDb = param (ParamIDs::strumSoften);
+    s.strings = juce::roundToInt (param (ParamIDs::strumStrings)) == 1 ? 7 : 6;
+    s.mutedSwitch = mutedSwitch.load();
+    s.sampleRate = getSampleRate() > 0.0 ? getSampleRate() : 48000.0;
+    s.program = programForAudio.load();
+    return s;
+}
+
 sampler::Sampler::Settings ParagonX1AudioProcessor::getSamplerSettings() const noexcept
 {
     sampler::Sampler::Settings s;
@@ -614,7 +633,7 @@ sampler::Sampler::Settings ParagonX1AudioProcessor::getSamplerSettings() const n
     s.dynamics = juce::roundToInt (param (ParamIDs::instDynamics)) == 1 ? sampler::Sampler::Dynamics::modWheel
                                                                        : sampler::Sampler::Dynamics::velocity;
     s.autoSustain = isOn (ParamIDs::instAutoSustain);
-    s.legato = isOn (ParamIDs::instLegato);
+    s.legato = isOn (ParamIDs::instLegato) && ! isOn (ParamIDs::strumOn);   // (0.25.0: a strum's strings never join)
     s.glideSeconds = param (ParamIDs::instGlide);
     s.players = juce::roundToInt (param (ParamIDs::ensPlayers));
     s.detuneCents = param (ParamIDs::ensDetune);
@@ -672,10 +691,13 @@ void ParagonX1AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
             keyboardMidi.addEvent (juce::MidiMessage::controllerEvent (channel, 11, v), 0);
     }
 
+    // 0.25.0, STRUM: the strum keys turned into strings struck one after another (off: the notes as they are).
+    strummer.process (keyboardMidi, numSamples, strumMidi, getStrumSettings());
+
     // Some hosts occasionally send more samples than they promised in prepareToPlay; work through an oversized block
     // in promised-size pieces.
     for (int start = 0; start < numSamples; start += preparedBlockSize)
-        processChunk (buffer, keyboardMidi, start, juce::jmin (preparedBlockSize, numSamples - start));
+        processChunk (buffer, strumMidi, start, juce::jmin (preparedBlockSize, numSamples - start));
     midi.clear();   // an instrument: nothing goes on down the MIDI chain
 }
 
@@ -928,6 +950,18 @@ void ParagonX1AudioProcessor::installProgram (std::shared_ptr<const sampler::Pro
     }
     programForAudio = program.get();
     instrumentFile = file;
+    // 0.25.0, STRUM: its muted articulation (a label saying mute, palm or dead), for MUTED strums.
+    {
+        auto muted = -1;
+        if (program != nullptr)
+            for (const auto& a : program->articulations)
+                if (a.label.containsIgnoreCase ("mute") || a.label.containsIgnoreCase ("palm") || a.label.containsIgnoreCase ("dead"))
+                {
+                    muted = a.lo;
+                    break;
+                }
+        mutedSwitch = muted;
+    }
     // The project's articulation, once its instrument is in (the sampler takes it after it sees the new program).
     if (program != nullptr && pendingKeyswitch >= 0 && program->isKeyswitch (pendingKeyswitch))
         sampler.chooseKeyswitch (std::exchange (pendingKeyswitch, -1));

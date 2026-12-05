@@ -7,6 +7,7 @@
 #include "ui/GroupArt.h"
 #include "ui/InstrumentFace.h"
 #include "ui/StageView.h"
+#include "ui/StrumView.h"
 #include "ui/LibraryBrowser.h"
 #include "ui/SynthControls.h"
 
@@ -124,6 +125,11 @@ public:
     bool isShowingLibrary() const noexcept { return browser.isVisible(); }
     bool isShowingStage() const noexcept { return stageView.isVisible(); }
     void chooseStage();
+    // 0.25.0: the panel's STRUM view (STRUM's switches, keys and knobs), after REGIONS.
+    StrumView& getStrumView() noexcept { return strumView; }
+    bool isShowingStrum() const noexcept { return strumView.isVisible(); }
+    void chooseStrum();
+    juce::TextButton& getStrumTab() noexcept { return showStrum; }
     // 0.4.0: a section's SPLITS: a row a part (its name and keys); moving the split under part `part` (1 on) by
     // `semitones` (each part keeps a key at least), applied after a moment (applyPendingSplits: now).
     int getNumSplitRows() const noexcept { return (int) splitRows.size(); }
@@ -147,9 +153,10 @@ private:
     RegionMap map;
     GroupArt art;
     StageView stageView;
+    StrumView strumView;
     LibraryBrowser browser;
-    juce::TextButton showPicture { "ARTWORK" }, showStage { "STAGE" }, showRegions { "REGIONS" };
-    bool regionsChosen = false, stageChosen = false;
+    juce::TextButton showPicture { "ARTWORK" }, showStage { "STAGE" }, showRegions { "REGIONS" }, showStrum { "STRUM" };
+    bool regionsChosen = false, stageChosen = false, strumChosen = false;
     std::vector<std::unique_ptr<ParamControl>> playControls, sendControls, stageControls, ensembleControls;   // the rack's knobs
     std::unique_ptr<ParamControl> dynamicsMenu, insertMenu, roomMenu, doubleMenu;                             // the rack's menus
     std::unique_ptr<ParamControl> switchByMenu, switchCCKnob;   // 0.16.0: ARTICULATIONS' SWITCH BY and its CC

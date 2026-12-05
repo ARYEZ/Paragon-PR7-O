@@ -1,4 +1,5 @@
 #include "dsp/sampler/Sampler.h"
+#include "dsp/sampler/Strum.h"
 
 #include <algorithm>
 #include <cmath>
@@ -103,6 +104,7 @@ namespace sampler
                         if (c == 11) expression = cc[11] / 127.0f;
                     }
             keyswitch = -1;
+            switchOverride = -1;
             if (program != nullptr)
                 keyswitch = program->swDefault >= 0 ? program->swDefault
                           : ! program->articulations.empty() ? program->articulations.front().lo : -1;
@@ -173,6 +175,33 @@ namespace sampler
             if (at >= numSamples)
                 break;
             const auto message = metadata.getMessage();
+            // 0.25.0, STRUM: the Strummer's private messages (quick fades, CHOKE, the muted articulation), on their sample.
+            {
+                Strummer::Command command;
+                int a = 0, b = 0;
+                if (Strummer::readCommand (message, command, a, b))
+                {
+                    playTo (at);
+                    now = clock + at;
+                    if (command == Strummer::Command::fadeKey)
+                    {
+                        for (auto& v : voices)
+                            if (v.active && ! v.fading && v.owner == a)
+                                fadeOut (v, b / 1000.0);
+                        keyDown[(size_t) a] = false;   // (it was never let go: the string was struck again)
+                        cameFrom[(size_t) a] = -1;
+                    }
+                    else if (command == Strummer::Command::fadeAll)
+                    {
+                        for (auto& v : voices)
+                            if (v.active && ! v.fading)
+                                fadeOut (v, b / 1000.0);
+                    }
+                    else
+                        switchOverride = a >= 127 ? -1 : a;
+                    continue;
+                }
+            }
             const auto channel = message.getChannel();
             if (settings.channel > 0 && channel != settings.channel)
                 continue;
@@ -338,6 +367,8 @@ namespace sampler
 
     int Sampler::switchFor (const Program& program, int channel, const Settings& settings) const noexcept
     {
+        if (switchOverride >= 0)   // (0.25.0: a MUTED strum's notes under the muted articulation)
+            return switchOverride;
         if (settings.switchBy == 2 && channel >= 1 && channel <= (int) program.articulations.size())
             return program.articulations[(size_t) channel - 1].lo;
         return keyswitch;

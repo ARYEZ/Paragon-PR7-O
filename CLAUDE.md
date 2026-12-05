@@ -707,6 +707,56 @@ batch of nine; after the mock-ups: "Build it and improve the bass and cello")
   VSCO's TrumpetSus / FHornSus / FluteSusVib... are single players. Tests in UiTests (every library's names; the 0.19.0
   face test now loads "Trumpets Sustain" for BRASS and TrumpetSus for SOLO TRUMPET).
 
+## 0.25.0: STRUM, guitars, SOLO GUITAR (the owner's brief "PR7-O_STRUM_brief.txt": strum acoustic guitar SFZs; after the mock-up: "Build it, use your suggestions for 1, 2 and lets make the solo guitar artwork")
+
+- **What STRUM does (copy this to PR7-I / PR7-A, the brief's "later"):** `dsp/sampler/Strum.*` (`sampler::Strummer`) sits
+  between the block's MIDI and the sampler (`processBlock`: `strummer.process (keyboardMidi, numSamples, strumMidi,
+  getStrumSettings())`, the chunks play `strumMidi`). OFF: every event passes untouched (a test compares). ON: the strum
+  keys **24 DOWN, 26 UP, 28 MUTED DOWN, 29 MUTED UP, 31 CHOKE** (C1-G1 in C4 naming; C0-G0 in PR7-O's default C3 naming;
+  the owner chose them) never reach the sampler. A strum plays the held keys (not the instrument's keyswitch keys, which
+  pass on) ordered by pitch, at most STRINGS of them (the lowest), string 0 = the lowest; DOWN low to high, UP high to
+  low; the first on the strum key's own sample, the next `gapMs` later each (SPEED x 2^((64 - v) / 63), v = the strum
+  key's velocity or the CC's last value, or 64 for the knob alone; 1-100 ms), plus +-SPREAD ms random (never before the
+  string before); velocity the strum key's, the last string LAST STRINGS dB softer (v x 10^(-dB/40): level ~ v^2).
+  STRUM MODE on: held keys silent (only the chord); off: they pass and sound, strums add. A string struck again: its last
+  note (and the same pitch left on another string) fades `refadeSeconds` 8 ms as the new starts; MUTED: under the
+  instrument's muted articulation if it has one (`mutedSwitch`: an articulation labelled mute / palm / dead, found in
+  `installProgram`), else each note fades 25 ms after 45 ms; CHOKE fades everything 10 ms; letting go of the whole chord
+  sends the strings' note-offs (usual release); a new strum cancels the old one's strings not yet struck; switched off
+  mid-strum: strings let go. LEGATO is off while STRUM is on (`getSamplerSettings`: a strum's strings never join).
+- **The private messages:** SysEx `7D 'P' '7' 'O' cmd a b` (`Strummer::command` / `readCommand`): 1 fade key a over b ms
+  (voices whose `owner` is a; `keyDown[a]` cleared), 2 fade all over b ms, 3 use articulation a (127: none) =
+  `Sampler::switchOverride` (checked first in `switchFor`; a new program clears it). The sampler reads them before its
+  channel filter, on their sample. 512 events can wait (`pending`, time-ordered, no allocation).
+- **Parameters** (hint 48, `pr7o0250`, in presets, off by default): `strumOn` (off), `strumMode` (on), `strumSpeed`
+  (5-40 ms, 12), `strumSpeedBy` (`strumSpeedByNames` Knob / Velocity / Controller, Velocity), `strumCC` (21), `strumSpread`
+  (0-10 ms, 2), `strumSoften` ("Last Strings", 0-12 dB, 2), `strumStrings` (`strumStringsNames` 6 / 7).
+- **UI:** `ui/StrumView.*` = the front panel's STRUM tab (after REGIONS; `InstrumentPage::chooseStrum`, `getStrumTab`,
+  `isShowingStrum`): pedal keys STRUM ON / STRUM MODE (names painted under), the keyboard 24-96 (strum keys lit and
+  numbered, the instrument's notes bracketed, `showsOverlapWarning` when it plays a strum key), legend chips by NOTE NAMES,
+  SPEED / SPEED SET BY / CC (shown for Controller) / SPREAD / LAST STRINGS / STRINGS (`ParamControl::setPedal`), the
+  last strum's strings (`Strummer::getShown`, 15 Hz). Snapshot `PARAGON_SNAPSHOT_STRUM=1` (STRUM on, a chord strummed).
+- **Guitars:** `library` word table first entries: bass guitar, guitar ("Guitars"), mandolin, banjo, ukulele, all KEYS &
+  HARP. `orchestra::Solo::guitar` (appended; `numSolos` 11): "Guitars" named in the singular / "Guitar Solo";
+  " guitars " in a name is an ensemble. `art.py` `GUITAR_BODY`, `solo_guitar()` (a steel-string lying across, neck up to
+  the right: body, sound hole and rosette cleared over the circuits, scratchplate, bridge, 14 frets, headstock with six
+  gold tuners, string beams, a gold pick at the end of three strum arcs; HUD E2..E4, STEEL // 6 STR, STRUM // DOWN · UP)
+  -> `solo_guitar.jpg`.
+- Tests `tests/StrumTests.cpp` (order and gap to the sample, across block edges and in the sound; up; STRINGS 6 / 7;
+  velocity and CC gaps; SPREAD bounds; LAST STRINGS; STRUM MODE silent; keyswitches pass; re-strum fades at each string's
+  time and in the sound; CHOKE within 10 ms; MUTED short; chord let go; STRUM off identical; old projects / presets open
+  off), UiTests (the tab, its keys, colours; guitars' groups and SOLO GUITAR).
+- **Not checked:** the MDM Acoustic Guitar v1.0 F (pianobook.co.uk is refused by this session's proxy and needs a
+  sign-in: the owner was asked to put it in `ARYEZ/manuals` INSTRUMENTS), how strums sound and feel (the owner's ears).
+- The DEFAULT PRESET test (RigTests "THE DEFAULT PRESET: ...", the owner: "Can I have it load up by default with a
+  specific preset loaded", then "Add the test") went out with this release.
+
+## 0.25.1: ACOUSTIC GUITAR (the owner: "The neck on the acoustic guitar seems too long. Also it should be named Acoustic Guitar")
+
+- `solo_guitar()` at a real 14-fret steel-string's proportions: neck nut-to-body 0.70 of the body (was 0.95), the bridge
+  at nut + scale (0.56 down the body, was 0.80), hole at 0.30, h 140 (was 124). Lettered ACOUSTIC GUITAR; `soloName`
+  ACOUSTIC GUITAR; a guitar named "electric" / "elec " keeps KEYS & HARP's picture (the picture says acoustic).
+
 ## The plan (`PR7-O PLAN.md`), next
 
 Sections are split only (0.4.0; layered was offered too: not asked for). Next in the order told to the owner:

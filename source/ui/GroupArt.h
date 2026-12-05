@@ -32,8 +32,9 @@ namespace orchestra
     //   VSCO's "TrumpetSus", "FHornSus", "FluteSusVib" are single players. Plurals ("Trumpets Sustain"), sections ("-SEC",
     //   "Ens", "a2"...) and organ stops ("Great - Flute 4ft") keep their group's.
     // Others (bass trombone, tuba, piccolo, English horn, bassoon...) keep their group's picture.
-    enum class Solo { none, violin, viola, cello, bass, trumpet, horn, trombone, flute, oboe, clarinet };
-    inline constexpr int numSolos = 10;          // (not counting none)
+    // 0.25.0: SOLO GUITAR (with STRUM; shown as ACOUSTIC GUITAR since 0.25.1, electric guitars excluded): a guitar file is a single player unless it says otherwise ("Guitars", "Ens").
+    enum class Solo { none, violin, viola, cello, bass, trumpet, horn, trombone, flute, oboe, clarinet, guitar };
+    inline constexpr int numSolos = 11;          // (not counting none)
     Solo soloOf (const juce::String& instrument);
     juce::String soloName (Solo);                // "SOLO VIOLIN", "SOLO CELLO"... (empty for none)
     juce::Image pictureFor (Solo);               // (cached; 2136 x 428; none: no picture)

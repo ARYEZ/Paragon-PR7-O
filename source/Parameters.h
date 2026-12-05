@@ -63,6 +63,22 @@ namespace ParamIDs
     inline constexpr auto artSwitchBy = "artSwitchBy";
     inline constexpr auto artSwitchCC = "artSwitchCC";
     inline const juce::StringArray switchByNames { "Keyswitches", "Controller", "MIDI Channel" };   // by index: only append
+    // 0.25.0 (version hint 48): STRUM (the owner's brief: "strum acoustic guitar SFZ libraries"). STRUM on: the strum keys
+    // (sampler::Strummer's, notes 24-31) play the held chord one string after another; STRUM MODE: held keys only set
+    // the chord (silent). SPEED (ms between strings), SPEED SET BY (strumSpeedByNames: the knob alone, the strum key's
+    // velocity or a controller, harder / higher = quicker), the CC, SPREAD (+- ms of random timing), LAST STRINGS (dB
+    // softer at the strum's last string), STRINGS (strumStringsNames: at most 6 or 7 notes a strum). In presets; off by
+    // default (as 0.24.0 played).
+    inline constexpr auto strumOn      = "strumOn";
+    inline constexpr auto strumMode    = "strumMode";
+    inline constexpr auto strumSpeed   = "strumSpeed";
+    inline constexpr auto strumSpeedBy = "strumSpeedBy";
+    inline constexpr auto strumCC      = "strumCC";
+    inline constexpr auto strumSpread  = "strumSpread";
+    inline constexpr auto strumSoften  = "strumSoften";
+    inline constexpr auto strumStrings = "strumStrings";
+    inline const juce::StringArray strumSpeedByNames { "Knob", "Velocity", "Controller" };   // by index: only append
+    inline const juce::StringArray strumStringsNames { "6", "7" };                           // by index: only append
     inline constexpr auto instGlide  = "instGlide";
     // Global, like OUTPUT: they suit the player's controller, not a sound.
     inline constexpr auto midiChannel = "midiChannel";       // midiChannelNames' index (0: any)
