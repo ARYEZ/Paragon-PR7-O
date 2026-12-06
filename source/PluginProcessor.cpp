@@ -610,6 +610,7 @@ sampler::Strummer::Settings ParagonX1AudioProcessor::getStrumSettings() const no
     s.spreadMs = param (ParamIDs::strumSpread);
     s.softenDb = param (ParamIDs::strumSoften);
     s.strings = juce::roundToInt (param (ParamIDs::strumStrings)) == 1 ? 7 : 6;
+    s.keyBase = sampler::Strummer::keyBaseFor (juce::roundToInt (param (ParamIDs::strumKeys)));
     s.mutedSwitch = mutedSwitch.load();
     s.sampleRate = getSampleRate() > 0.0 ? getSampleRate() : 48000.0;
     s.program = programForAudio.load();

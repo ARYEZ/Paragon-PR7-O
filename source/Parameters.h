@@ -78,7 +78,11 @@ namespace ParamIDs
     inline constexpr auto strumSoften  = "strumSoften";
     inline constexpr auto strumStrings = "strumStrings";
     inline const juce::StringArray strumSpeedByNames { "Knob", "Velocity", "Controller" };   // by index: only append
-    inline const juce::StringArray strumStringsNames { "6", "7" };                           // by index: only append
+    inline const juce::StringArray strumStringsNames { "6", "7" };
+    // 0.26.0: STRUM KEYS, where the five strum keys sit (sampler::Strummer::keyBases: DOWN at MIDI 24, 12, 0 or 96; the
+    // others follow it). In presets, "Standard" by default. By index: only append.
+    inline constexpr auto strumKeys = "strumKeys";
+    inline const juce::StringArray strumKeysNames { "Standard", "Octave Down", "2 Octaves Down", "Top" };
     inline constexpr auto instGlide  = "instGlide";
     // Global, like OUTPUT: they suit the player's controller, not a sound.
     inline constexpr auto midiChannel = "midiChannel";       // midiChannelNames' index (0: any)

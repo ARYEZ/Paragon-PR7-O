@@ -258,8 +258,8 @@ namespace sampler
             if (message.isNoteOn())
             {
                 const auto n = message.getNoteNumber();
-                if (isStrumKey (n))
-                    strum (n, message.getVelocity(), message.getChannel(), at, s, out);
+                if (const auto role = roleOf (n, s.keyBase); role >= 0)
+                    strum (role, message.getVelocity(), message.getChannel(), at, s, out);
                 else if (isSwitch (n))
                     out.addEvent (message, position);
                 else
@@ -272,7 +272,7 @@ namespace sampler
             else if (message.isNoteOff())
             {
                 const auto n = message.getNoteNumber();
-                if (isStrumKey (n))
+                if (isStrumKey (n, s.keyBase))
                     continue;   // (a strum key let go: the strings ring on)
                 if (isSwitch (n))
                 {

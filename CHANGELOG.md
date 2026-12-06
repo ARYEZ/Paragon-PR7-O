@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.26.0
+
+**STRUM KEYS: move the strum keys out of an instrument's way** (you, after the mock-up: "Build it and release it").
+
+- **Why:** the MDM Acoustic Guitar puts its eight articulation keys on the white keys A0 to A1 (MIDI 21-33), and five of
+  them (Harmonics Finger and Pick, Palm Mute Finger and Pick, Sustain Finger) sat exactly on STRUM's keys. With STRUM on
+  those keys strummed, so those articulations couldn't be chosen from the keyboard.
+- **STRUM KEYS** (on the STRUM tab, under STRUM ON / STRUM MODE) moves all five strum keys together: **Standard** (MIDI
+  24-31, as before), **Octave Down** (12-19), **2 Octaves Down** (0-7) or **Top** (96-103, above most instruments). With
+  the MDM guitar, Octave Down leaves all eight of its articulations playable while you strum, and MUTED strums still use
+  its own palm-mute recordings.
+- The STRUM tab's keyboard now shows the instrument's **articulation keys** (in red, bracketed), widens to show the strum
+  keys wherever they are, and its warning says what clashes: "THE INSTRUMENT'S ARTICULATION KEYS ARE ON THE STRUM KEYS:
+  MOVE THEM WITH STRUM KEYS".
+- Saved with presets and projects; everything made before opens on **Standard**, so nothing you have changes.
+- Checked on the MDM Acoustic Guitar v1.0 F itself: all 8 articulations and 984 recordings load with nothing missing or
+  unread.
+
 ## 0.25.3
 
 - **The header shows the PR7-O mark alone**, at the left where the word PARAGON was: PARAGON is off every family app's header (the owner's choice). The plug-in's name (how DAWs find it) and the pedal's badge are unchanged.

@@ -430,10 +430,122 @@ TEST_CASE ("STRUM 0.25.0: off by default; old projects and presets open with STR
         REQUIRE (file.existsAsFile());
         CHECK_FALSE (file.loadFileAsString().contains ("strumOn"));
         testkit::set (p, ParamIDs::strumOn, 1.0f);
+        testkit::set (p, ParamIDs::strumKeys, 2.0f);   // (0.26.0: and STRUM KEYS back on Standard)
         const auto* entry = p.getRigLibrary().find (file);
         REQUIRE (entry != nullptr);
         p.loadRig (*entry);
         CHECK (p.getParameters().getParameter (ParamIDs::strumOn)->getValue() < 0.5f);
+        CHECK (juce::roundToInt (p.getParameters().getRawParameterValue (ParamIDs::strumKeys)->load()) == 0);
     }
     folder.deleteRecursively();
+}
+
+TEST_CASE ("STRUM 0.26.0: STRUM KEYS moves all five together; the keys left behind are chord notes or switches again", "[strum]")
+{
+    // Each place: DOWN strums low to high from its own key, UP the reverse, CHOKE fades, to the sample; the standard keys
+    // (24-31) are then plain chord notes.
+    for (int choice = 0; choice < ParamIDs::strumKeysNames.size(); ++choice)
+    {
+        const auto base = Strummer::keyBaseFor (choice);
+        INFO ("STRUM KEYS " << ParamIDs::strumKeysNames[choice] << ", DOWN at " << base);
+        CHECK (base == std::array<int, 4> { 24, 12, 0, 96 }[(size_t) choice]);
+        CHECK (Strummer::roleOf (base, base) == Strummer::downKey);
+        CHECK (Strummer::roleOf (base + 2, base) == Strummer::upKey);
+        CHECK (Strummer::roleOf (base + 4, base) == Strummer::mutedDownKey);
+        CHECK (Strummer::roleOf (base + 5, base) == Strummer::mutedUpKey);
+        CHECK (Strummer::roleOf (base + 7, base) == Strummer::chokeKey);
+        for (const auto k : { base + 1, base + 3, base + 6, base - 1, base + 8 })
+            CHECK (Strummer::roleOf (k, base) == -1);
+
+        auto s = plain (10.0f);
+        s.keyBase = base;
+        Strummer down;
+        auto in = chordThen (Strummer::downKey, 100, 1000);
+        in.back().message = juce::MidiMessage::noteOn (1, base, (juce::uint8) 100);
+        auto ons = noteOns (strumThrough (down, in, 8000, s));
+        REQUIRE (ons.size() == 6);
+        for (size_t i = 0; i < 6; ++i)
+        {
+            CHECK (ons[i].message.getNoteNumber() == chordKeys[i]);
+            CHECK (ons[i].position == 1000 + (int) i * 480);
+        }
+        Strummer up;
+        in.back().message = juce::MidiMessage::noteOn (1, base + 2, (juce::uint8) 100);
+        ons = noteOns (strumThrough (up, in, 8000, s));
+        REQUIRE (ons.size() == 6);
+        CHECK (ons.front().message.getNoteNumber() == chordKeys.back());
+
+        if (base != Strummer::downKey)
+        {
+            // The standard DOWN key is now a chord note: held (silent in STRUM MODE), then strummed as the lowest string.
+            Strummer moved;
+            std::vector<Played> notes { { 0, juce::MidiMessage::noteOn (1, 24, (juce::uint8) 100) },
+                                        { 0, juce::MidiMessage::noteOn (1, 52, (juce::uint8) 100) },
+                                        { 500, juce::MidiMessage::noteOn (1, base, (juce::uint8) 100) } };
+            ons = noteOns (strumThrough (moved, notes, 4000, s));
+            REQUIRE (ons.size() == 2);
+            CHECK (ons[0].message.getNoteNumber() == 24);
+            CHECK (ons[0].position == 500);
+            CHECK (ons[1].message.getNoteNumber() == 52);
+        }
+    }
+
+    // The MDM guitar's layout: articulation keys on the white keys A0-A1 (21-33), five of them on the standard strum keys.
+    // Standard: 28 strums (MUTED DOWN). Octave down: 28 passes on as the articulation it is, at once; 12 strums.
+    auto program = std::make_shared<sampler::Program>();
+    program->swLoKey = 21;
+    program->swHiKey = 33;
+    auto s = plain();
+    s.program = program.get();
+    std::vector<Played> in { { 0, juce::MidiMessage::noteOn (1, 52, (juce::uint8) 100) },
+                             { 100, juce::MidiMessage::noteOn (1, 28, (juce::uint8) 100) },
+                             { 1000, juce::MidiMessage::noteOn (1, 12, (juce::uint8) 100) } };
+    Strummer standard;
+    auto ons = noteOns (strumThrough (standard, in, 4000, s));
+    REQUIRE (ons.size() == 1);                       // 28 strummed the chord (52); 12 is nothing there
+    CHECK (ons[0].message.getNoteNumber() == 52);
+    CHECK (ons[0].position == 100);
+    s.keyBase = Strummer::keyBaseFor (1);
+    Strummer lower;
+    ons = noteOns (strumThrough (lower, in, 4000, s));
+    REQUIRE (ons.size() == 2);
+    CHECK (ons[0].message.getNoteNumber() == 28);    // the articulation key, passed on on its own sample
+    CHECK (ons[0].position == 100);
+    CHECK (ons[1].message.getNoteNumber() == 52);    // strummed by 12
+    CHECK (ons[1].position == 1000);
+}
+
+TEST_CASE ("STRUM 0.26.0: STRUM KEYS reaches the strummer through the plug-in; old projects open on Standard", "[strum]")
+{
+    Plugin octave;
+    testkit::set (octave.processor, ParamIDs::strumOn, 1.0f);
+    testkit::set (octave.processor, ParamIDs::strumKeys, 1.0f);
+    CHECK (octave.processor.getStrumSettings().keyBase == 12);
+    auto in = chordThen (Strummer::downKey, 100, 1000);
+    in.back().message = juce::MidiMessage::noteOn (1, 12, (juce::uint8) 100);
+    const auto out = octave.render (in, 8000);
+    CHECK (rmsOver (out, 200, 900) < 1.0e-6f);       // STRUM MODE: silent until the strum
+    const auto steps = stepsIn (out);
+    REQUIRE (! steps.empty());
+    CHECK (steps.front().first == 1000);              // the strum on 12's own sample
+
+    ParagonX1AudioProcessor fresh;
+    CHECK (juce::roundToInt (fresh.getParameters().getRawParameterValue (ParamIDs::strumKeys)->load()) == 0);
+    juce::MemoryBlock state;
+    fresh.getStateInformation (state);
+    auto xml = juce::AudioProcessor::getXmlFromBinary (state.getData(), (int) state.getSize());
+    REQUIRE (xml != nullptr);
+    for (auto* e : xml->getChildIterator())
+        if (e->getStringAttribute ("id") == ParamIDs::strumKeys)
+        {
+            xml->removeChildElement (e, true);
+            break;
+        }
+    juce::MemoryBlock oldState;
+    juce::AudioProcessor::copyXmlToBinary (*xml, oldState);
+    ParagonX1AudioProcessor reopened;
+    testkit::set (reopened, ParamIDs::strumKeys, 3.0f);
+    reopened.setStateInformation (oldState.getData(), (int) oldState.getSize());
+    CHECK (juce::roundToInt (reopened.getParameters().getRawParameterValue (ParamIDs::strumKeys)->load()) == 0);
+    CHECK (reopened.getStrumSettings().keyBase == 24);
 }

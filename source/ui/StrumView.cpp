@@ -8,12 +8,46 @@
 namespace
 {
     using sampler::Strummer;
-    constexpr int lowKey = 24, highKey = 96;   // the keyboard drawn: C1 to C7 (in C4 naming)
+    // What each strum key does, at its standard place (STRUM KEYS moves the five together: `base` - 24 added).
     const std::array<std::pair<int, const char*>, 5> strumKeys { { { Strummer::downKey, "DOWN" }, { Strummer::upKey, "UP" },
                                                                    { Strummer::mutedDownKey, "MUTED DOWN" },
                                                                    { Strummer::mutedUpKey, "MUTED UP" }, { Strummer::chokeKey, "CHOKE" } } };
     bool isBlack (int note) { const auto n = note % 12; return n == 1 || n == 3 || n == 6 || n == 8 || n == 10; }
-    int numWhites() { auto n = 0; for (int k = lowKey; k <= highKey; ++k) n += isBlack (k) ? 0 : 1; return n; }
+
+    // The keyboard drawn: C1 to C7 (C4 naming), widened by whole octaves to take in the strum keys and the instrument's
+    // articulation keys wherever they are.
+    struct Range { int low = 24, high = 96; };
+    Range rangeFor (int base, const sampler::Program* program)
+    {
+        Range r;
+        r.low = juce::jmin (r.low, base);
+        r.high = juce::jmax (r.high, base + 11);
+        if (program != nullptr)
+            for (const auto& a : program->articulations)
+            {
+                r.low = juce::jmin (r.low, a.lo);
+                r.high = juce::jmax (r.high, a.hi);
+            }
+        r.low = juce::jmax (0, r.low - r.low % 12);
+        r.high = juce::jmin (127, r.high + (11 - r.high % 12));
+        return r;
+    }
+    int numWhites (Range r) { auto n = 0; for (int k = r.low; k <= r.high; ++k) n += isBlack (k) ? 0 : 1; return n; }
+}
+
+int StrumView::keyBase() const
+{
+    return Strummer::keyBaseFor (juce::roundToInt (processor.getParameters().getRawParameterValue (ParamIDs::strumKeys)->load()));
+}
+
+bool StrumView::isArticulationKey (int key) const
+{
+    const auto program = processor.getProgram();
+    if (program != nullptr)
+        for (const auto& a : program->articulations)
+            if (key >= a.lo && key <= a.hi)
+                return true;
+    return false;
 }
 
 StrumView::StrumView (ParagonX1AudioProcessor& p) : processor (p)
@@ -56,6 +90,9 @@ StrumView::StrumView (ParagonX1AudioProcessor& p) : processor (p)
                                            "strums don't sound machine-made. Off: exact" },
         { ParamIDs::strumSoften, "LAST STRINGS", "How much softer the strum's last string is (the ones between in step)" },
         { ParamIDs::strumStrings, "STRINGS", "At most this many notes a strum, the lowest held: a guitar's six strings, or seven" },
+        { ParamIDs::strumKeys, "STRUM KEYS", "Where the five strum keys sit: STANDARD (from C1, MIDI 24), an octave or two lower, or "
+                                             "at the TOP (from MIDI 96). Move them when the instrument's own keys (its notes or "
+                                             "articulation keys) are where they are" },
     };
     for (const auto& spec : specs)
     {
@@ -90,8 +127,10 @@ void StrumView::timerCallback()
         layoutControls();
     }
     const auto serial = processor.getStrummer().getShownSerial();
-    if (serial != shownSerial || low != shownLow || high != shownHigh || octave != shownOctave)
+    const auto base = keyBase();
+    if (serial != shownSerial || low != shownLow || high != shownHigh || octave != shownOctave || base != shownBase)
     {
+        shownBase = base;
         shownSerial = serial;
         shownLow = low;
         shownHigh = high;
@@ -102,16 +141,25 @@ void StrumView::timerCallback()
 
 bool StrumView::showsOverlapWarning() const
 {
+    return ! overlapping().isEmpty();
+}
+
+// The strum keys (where they are now) the instrument also uses: "notes", "articulation keys", or empty.
+juce::String StrumView::overlapping() const
+{
     const auto program = processor.getProgram();
     if (program == nullptr)
-        return false;
+        return {};
+    auto notes = false, switches = false;
+    const auto base = keyBase();
     for (const auto& [key, name] : strumKeys)
     {
         juce::ignoreUnused (name);
-        if (! program->byKey[(size_t) key].empty())
-            return true;
+        const auto k = key - Strummer::downKey + base;
+        notes = notes || ! program->byKey[(size_t) k].empty();
+        switches = switches || isArticulationKey (k);
     }
-    return false;
+    return switches ? juce::String ("ARTICULATION KEYS") : notes ? juce::String ("NOTES") : juce::String();
 }
 
 juce::Rectangle<int> StrumView::keyboardArea() const
@@ -132,7 +180,9 @@ void StrumView::layoutControls()
     const auto keys = keyboardArea();
     auto row = juce::Rectangle<int> (keys.getX(), keys.getBottom() + 52, 560, juce::jmax (110, getHeight() - keys.getBottom() - 64));
     const auto ccShown = shownSpeedBy == 2;
-    for (size_t i = 0; i < controls.size(); ++i)
+    if (controls.size() > 6)
+        controls[6]->setBounds (32, juce::jmax (300, getHeight() - 112), 150, 96);   // STRUM KEYS: the left column, under the keys
+    for (size_t i = 0; i < juce::jmin<size_t> (6, controls.size()); ++i)
     {
         auto& c = *controls[i];
         if (i == 2)
@@ -174,19 +224,32 @@ void StrumView::paint (juce::Graphics& g)
     if (! on)
     {
         g.setColour (ParagonColours::textDim);
-        g.drawFittedText ("STRUM is off: PR7-O plays as before.", { 32, 284, 290, 20 }, juce::Justification::topLeft, 1);
+        g.drawFittedText ("STRUM is off: PR7-O plays as before.", { 32, 270, 290, 20 }, juce::Justification::topLeft, 1);
+    }
+    if (controls.size() > 6)
+    {
+        g.setColour (ParagonColours::text.withAlpha (0.75f));
+        g.setFont (juce::FontOptions (11.0f));
+        const auto at = controls[6]->getBounds();
+        g.drawFittedText ("Move all five strum keys when the instrument uses those keys itself.",
+                          { at.getRight() + 10, at.getY() + 22, juce::jmin (150, keyboardArea().getX() - at.getRight() - 30), 50 },
+                          juce::Justification::topLeft, 3);
     }
 
     // The keyboard: the strum keys lit and numbered, the instrument's notes bracketed.
     const auto keys = keyboardArea().toFloat();
-    const auto whites = numWhites();
+    const auto program = processor.getProgram();
+    const auto base = keyBase();
+    const auto range = rangeFor (base, program.get());
+    const auto lowKey = range.low, highKey = range.high;
+    const auto strumAt = [base] (int standardKey) { return standardKey - Strummer::downKey + base; };
+    const auto whites = numWhites (range);
     const auto ww = keys.getWidth() / (float) whites;
     std::array<float, 128> x {};
     auto i = 0;
     for (int k = lowKey; k <= highKey; ++k)
         if (! isBlack (k))
             x[(size_t) k] = keys.getX() + (float) i++ * ww;
-    const auto program = processor.getProgram();
     const auto low = program != nullptr ? program->lowestKey() : -1;
     const auto high = program != nullptr ? program->highestKey() : -1;
     const auto plays = [&] (int k) { return program != nullptr && k >= 0 && k < 128 && ! program->byKey[(size_t) k].empty(); };
@@ -195,8 +258,10 @@ void StrumView::paint (juce::Graphics& g)
         if (isBlack (k))
             continue;
         const auto key = juce::Rectangle<float> (x[(size_t) k], keys.getY(), ww - 1.5f, keys.getHeight());
-        if (Strummer::isStrumKey (k))
+        if (Strummer::isStrumKey (k, base))
             ParagonColours::setFill (g, ParagonColours::familyOrange, key, true, on ? 1.15f : 0.55f);
+        else if (isArticulationKey (k))
+            ParagonColours::setFill (g, ParagonColours::familyPink, key, true, 0.75f);
         else
             g.setColour (plays (k) ? ParagonColours::metalLight : juce::Colour (0xff2c2226));
         g.fillRoundedRectangle (key, 2.0f);
@@ -206,7 +271,10 @@ void StrumView::paint (juce::Graphics& g)
         if (! isBlack (k))
             continue;
         const auto key = juce::Rectangle<float> (x[(size_t) k - 1] + ww * 0.65f, keys.getY(), ww * 0.7f, keys.getHeight() * 0.62f);
-        g.setColour (plays (k) ? juce::Colour (0xff141012) : juce::Colour (0xff0d0a0b));
+        if (isArticulationKey (k))
+            ParagonColours::setFill (g, ParagonColours::familyPink, key, true, 0.45f);
+        else
+            g.setColour (plays (k) ? juce::Colour (0xff141012) : juce::Colour (0xff0d0a0b));
         g.fillRoundedRectangle (key, 1.5f);
     }
     g.setFont (juce::FontOptions (10.0f, juce::Font::bold));
@@ -215,7 +283,7 @@ void StrumView::paint (juce::Graphics& g)
     {
         juce::ignoreUnused (name);
         g.setColour (juce::Colour (0xff1a0a0c));
-        g.drawText (juce::String (number++), juce::Rectangle<float> (x[(size_t) k], keys.getBottom() - 18.0f, ww - 1.5f, 14.0f),
+        g.drawText (juce::String (number++), juce::Rectangle<float> (x[(size_t) strumAt (k)], keys.getBottom() - 18.0f, ww - 1.5f, 14.0f),
                     juce::Justification::centred);
     }
     // Brackets over the keys: the strum keys, and the instrument's notes.
@@ -233,13 +301,33 @@ void StrumView::paint (juce::Graphics& g)
         ParagonColours::setTextFill (g, colour, area);
         g.drawText (text, area.expanded (40.0f, 0.0f), juce::Justification::centred);
     };
-    bracket (x[(size_t) Strummer::downKey], x[(size_t) Strummer::chokeKey] + ww, keys.getY() - 14.0f, ParagonColours::familyOrange, "STRUM KEYS");
+    const auto leftOf = [&] (int k) { return isBlack (k) ? x[(size_t) k - 1] + ww * 0.65f : x[(size_t) k]; };
+    const auto rightOf = [&] (int k) { return isBlack (k) ? x[(size_t) k - 1] + ww * 1.35f : x[(size_t) k] + ww; };
+    const auto strumFrom = x[(size_t) strumAt (Strummer::downKey)], strumTo = x[(size_t) strumAt (Strummer::chokeKey)] + ww;
+    bracket (strumFrom, strumTo, keys.getY() - 14.0f, ParagonColours::familyOrange, "STRUM KEYS");
+    // (brackets never run into the strum keys' own)
+    const auto clearOfStrum = [&] (float from, float to) -> std::pair<float, float>
+    {
+        if (to <= strumFrom - ww || from >= strumTo + ww)
+            return { from, to };
+        return from < strumFrom ? std::pair<float, float> { from, strumFrom - ww } : std::pair<float, float> { strumTo + ww, to };
+    };
+    if (program != nullptr && ! program->articulations.empty())
+    {
+        auto lo = 127, hi = 0;
+        for (const auto& a : program->articulations)
+        {
+            lo = juce::jmin (lo, a.lo);
+            hi = juce::jmax (hi, a.hi);
+        }
+        const auto [from, to] = clearOfStrum (leftOf (lo), rightOf (hi));
+        if (to - from > ww * 2.0f)
+            bracket (from, to, keys.getY() - 14.0f, ParagonColours::familyPink, "ARTICULATION KEYS");
+    }
     if (low >= 0)
     {
-        const auto from = juce::jlimit (lowKey, highKey, low), to = juce::jlimit (lowKey, highKey, high);
-        const auto fromX = isBlack (from) ? x[(size_t) from - 1] + ww * 0.65f : x[(size_t) from];
-        const auto toX = isBlack (to) ? x[(size_t) to - 1] + ww * 1.35f : x[(size_t) to] + ww;
-        bracket (juce::jmax (fromX, x[(size_t) Strummer::chokeKey] + ww * 2.0f), toX, keys.getY() - 14.0f, ParagonColours::familyPink,
+        const auto [from, to] = clearOfStrum (leftOf (juce::jlimit (lowKey, highKey, low)), rightOf (juce::jlimit (lowKey, highKey, high)));
+        bracket (from, to, keys.getY() - 14.0f, ParagonColours::familyPink,
                  "THE INSTRUMENT'S NOTES (" + notenames::name (low) + " TO " + notenames::name (high) + "): HOLD A CHORD HERE");
     }
 
@@ -248,7 +336,7 @@ void StrumView::paint (juce::Graphics& g)
     number = 1;
     for (const auto& [k, name] : strumKeys)
     {
-        const auto text = juce::String (number++) + "  " + notenames::name (k) + "  " + name;
+        const auto text = juce::String (number++) + "  " + notenames::name (strumAt (k)) + "  " + name;
         g.setFont (juce::FontOptions (10.0f, juce::Font::bold));
         const auto w = juce::GlyphArrangement::getStringWidth (g.getCurrentFont(), text) + 16.0f;
         const auto chip = legend.removeFromLeft (w);
@@ -265,7 +353,8 @@ void StrumView::paint (juce::Graphics& g)
         g.setFont (juce::FontOptions (10.5f, juce::Font::bold));
         const auto area = juce::Rectangle<float> (legend.getX() + 6.0f, legend.getY(), legend.getWidth() - 6.0f, 18.0f);
         ParagonColours::setTextFill (g, ParagonColours::accent, area);
-        g.drawText ("THIS INSTRUMENT HAS NOTES ON THE STRUM KEYS: WITH STRUM ON THEY STRUM INSTEAD", area, juce::Justification::centredLeft);
+        g.drawText ("THE INSTRUMENT'S " + overlapping() + " ARE ON THE STRUM KEYS: MOVE THEM WITH STRUM KEYS", area,
+                    juce::Justification::centredLeft);
     }
 
     // The last strum: a neon line a string, a dot where each sounded.

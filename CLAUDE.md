@@ -757,6 +757,31 @@ batch of nine; after the mock-ups: "Build it and improve the bass and cello")
   at nut + scale (0.56 down the body, was 0.80), hole at 0.30, h 140 (was 124). Lettered ACOUSTIC GUITAR; `soloName`
   ACOUSTIC GUITAR; a guitar named "electric" / "elec " keeps KEYS & HARP's picture (the picture says acoustic).
 
+## 0.25.2-0.25.3 (another chat, pushed to main): CHECK FOR UPDATES reads GitHub's web pages when its API refuses; the header's PR7-O mark alone.
+
+## 0.26.0: STRUM KEYS (the owner, after checking the MDM guitar: "Do option 1, show me the mock-up", then "Build it and release it")
+
+- **MDM Acoustic Guitar v1.0 F** (Mića de Mijatović, Pianobook; the owner's copy in the private repo `ARYEZ/zampler-packs`,
+  `DECENT SAMPLER/MDM Acoustic Guitar v1.0 F/`, FLAC, 263 MB; `manuals` is full): `MDM Acoustic Guitar F.sfz` #includes 8
+  files, each its own `default_path` and one articulation (`sw_lokey=a0 sw_hikey=a1`, sw_last A0 Noises Finger 21, B0 Noises
+  Pick 23, C1 Harmonics Finger 24, D1 Harmonics Pick 26, E1 Palm Mute Finger 28, F1 Palm Mute Pick 29, G1 Sustain Finger 31,
+  A1 Sustain Pick 33 = sw_default); notes 40-103 (Noises 89+), Sustain 5 layers, the rest 3, 984 regions, 2.9 GB decoded,
+  load ~7 s. Through PR7-O: 0 problems, 0 unread, 0 held (plucked: no AUTO SUSTAIN loops); `mutedSwitch` = 29 (Palm Mute
+  Pick, the first labelled palm in file order). A demo (probe `/tmp/claude-0/probes/ScratchMdm.cpp`, not committed): bars
+  ~-20 dB RMS, peaks -2 to -4 dBFS at velocities 70-120; a MUTED strum 8 dB under an open one at 0.5 s, 16 dB at 1 s.
+  **Probe demos: end each chord before the next starts** (a key pressed again before its own note-off: the note-off lets
+  the strings go).
+- `Strummer::roleOf (note, keyBase)` (what a key does, or -1), `isStrumKey (note, keyBase)`, `keyBases` {24, 12, 0, 96},
+  `keyBaseFor (choice)`, `Settings::keyBase`; the downKey... constants stay the roles' names (their standard place).
+- Parameter (hint 49, `pr7o0260`): `strumKeys` (`strumKeysNames` Standard / Octave Down / 2 Octaves Down / Top), in presets.
+- `StrumView`: the seventh control (STRUM KEYS, left column), `keyBase()`, `isArticulationKey`, `overlapping()` ("NOTES",
+  "ARTICULATION KEYS" or empty); the keyboard `rangeFor` (24-96 widened by whole octaves to the strum keys and the
+  articulations); articulation keys in familyPink with their bracket (brackets kept clear of the strum keys'). Snapshot:
+  `PARAGON_SNAPSHOT_STRUM=1` strums DOWN where STRUM KEYS puts it (`PARAGON_SNAPSHOT_PARAMS=strumKeys=1`).
+- Tests: StrumTests "STRUM 0.26.0" x2 (each place's roles, order and timing; the old keys chord notes again; the MDM layout's
+  key 28 a switch once the keys move; through the plug-in; old projects / presets on Standard), UiTests (the MDM layout's
+  warning and colours).
+
 ## The plan (`PR7-O PLAN.md`), next
 
 Sections are split only (0.4.0; layered was offered too: not asked for). Next in the order told to the owner:

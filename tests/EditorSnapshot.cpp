@@ -432,7 +432,8 @@ TEST_CASE ("Render the editor to a PNG", "[.][snapshot]")
         juce::MidiBuffer notes;
         for (auto k : { 40, 45, 50, 55, 59, 64 })
             notes.addEvent (juce::MidiMessage::noteOn (1, k, (juce::uint8) 100), 0);
-        notes.addEvent (juce::MidiMessage::noteOn (1, sampler::Strummer::downKey, (juce::uint8) 90), 10);
+        const auto base = sampler::Strummer::keyBaseFor (juce::roundToInt (processor.getParameters().getRawParameterValue (ParamIDs::strumKeys)->load()));
+        notes.addEvent (juce::MidiMessage::noteOn (1, base, (juce::uint8) 90), 10);   // DOWN, wherever STRUM KEYS put it
         for (int block = 0; block < 8; ++block)
         {
             processor.processBlock (audio, notes);

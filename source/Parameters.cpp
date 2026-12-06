@@ -18,6 +18,7 @@ namespace
     constexpr int pr7o0100 = 46;  // PR7-O 0.10.0: THE ENSEMBLE
     constexpr int pr7o0160 = 47;  // PR7-O 0.16.0: ARTICULATIONS by controller or channel
     constexpr int pr7o0250 = 48;  // PR7-O 0.25.0: STRUM
+    constexpr int pr7o0260 = 49;  // PR7-O 0.26.0: STRUM KEYS
 
     const ToText asDb = [] (float value, int) { return juce::String (value, 1) + " dB"; };
     const ToText asPercent = [] (float value, int) { return juce::String (juce::roundToInt (value * 100.0f)) + "%"; };
@@ -125,6 +126,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
         add (layout, strumSoften, "Last Strings", { 0.0f, 12.0f, 0.1f }, 2.0f,
              [] (float v, int) { return v < 0.05f ? juce::String ("0 dB") : "-" + juce::String (v, 1) + " dB"; }, pr7o0250);
         addChoice (layout, strumStrings, "Strings", strumStringsNames, 0, pr7o0250);
+        addChoice (layout, strumKeys, "Strum Keys", strumKeysNames, 0, pr7o0260);
         addChoice (layout, midiChannel, "MIDI Channel", midiChannelNames, 0, pr7o010);
         addChoice (layout, noteNames, "Note Names", notenames::choiceNames, 0, pr7o010);
     }

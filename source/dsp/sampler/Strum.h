@@ -35,12 +35,21 @@ namespace sampler
     class Strummer
     {
     public:
+        // The strum keys at their standard place (STRUM KEYS "Standard", the lowest at MIDI 24). 0.26.0: STRUM KEYS moves the
+        // five together (`keyBase`, the place of DOWN): an instrument's own articulation keys can sit on 24-31 (the MDM
+        // guitar's A0-A1 switches). These constants stay the strummer's names for what each does.
         static constexpr int downKey = 24, upKey = 26, mutedDownKey = 28, mutedUpKey = 29, chokeKey = 31;
         static constexpr int lowestStrumKey = downKey, highestStrumKey = chokeKey;
-        static bool isStrumKey (int note) noexcept
+        static bool isStrumKey (int note, int keyBase = downKey) noexcept { return roleOf (note, keyBase) >= 0; }
+        // A key played -> what it does (downKey...chokeKey), or -1 when it isn't a strum key where they are now.
+        static int roleOf (int note, int keyBase = downKey) noexcept
         {
-            return note == downKey || note == upKey || note == mutedDownKey || note == mutedUpKey || note == chokeKey;
+            const auto role = note - keyBase + downKey;
+            return role == downKey || role == upKey || role == mutedDownKey || role == mutedUpKey || role == chokeKey ? role : -1;
         }
+        // STRUM KEYS' choices (strumKeysNames, by index): where DOWN is.
+        static constexpr int keyBases[] = { 24, 12, 0, 96 };
+        static int keyBaseFor (int choice) noexcept { return keyBases[juce::jlimit (0, 3, choice)]; }
         static constexpr int maxStrings = 7;
         static constexpr double refadeSeconds = 0.008, chokeSeconds = 0.010, mutedHoldSeconds = 0.045, mutedFadeSeconds = 0.025;
 
@@ -53,6 +62,7 @@ namespace sampler
             float spreadMs = 2.0f;
             float softenDb = 2.0f;     // the last string this much softer (the others in between)
             int strings = 6;
+            int keyBase = downKey;     // STRUM KEYS: where DOWN is (the others follow it)
             int mutedSwitch = -1;      // the instrument's muted articulation's keyswitch, if it has one
             double sampleRate = 48000.0;
             const Program* program = nullptr;   // (its keyswitch keys aren't chord notes)

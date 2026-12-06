@@ -430,7 +430,7 @@ TEST_CASE ("COLOURS: the look-and-feel's, the keyboard's, the region map's and e
         CHECK_FALSE (page.isShowingPicture());
         auto& strum = page.getStrumView();
         CHECK_FALSE (strum.showsOverlapWarning());   // (its notes start at 40, over the strum keys' 24-31)
-        CHECK (strum.getNumControls() == 6);
+        CHECK (strum.getNumControls() == 7);   // (0.26.0: STRUM KEYS the seventh)
         auto* on = w.processor.getParameters().getParameter (ParamIDs::strumOn);
         auto* mode = w.processor.getParameters().getParameter (ParamIDs::strumMode);
         CHECK (on->getValue() < 0.5f);
@@ -457,6 +457,31 @@ TEST_CASE ("COLOURS: the look-and-feel's, the keyboard's, the region map's and e
         low->index();
         w.processor.setProgram (std::move (low), "/libraries/Low Piano.sfz");
         CHECK (strum.showsOverlapWarning());
+        CHECK (strum.overlapping() == "NOTES");
+
+        // 0.26.0: the MDM guitar's layout (notes from E2, articulation keys on the white keys 21-33): on Standard the tab
+        // names the clash; STRUM KEYS an octave down clears it; drawn in the family's colours either way.
+        auto mdm = sampler::programFrom (testkit::sine (220.0), 60);
+        mdm->name = "MDM Acoustic Guitar F";
+        mdm->regions[0].loKey = 40;
+        mdm->regions[0].hiKey = 84;
+        mdm->swLoKey = 21;
+        mdm->swHiKey = 33;
+        for (const auto k : { 33, 31, 29, 28, 26, 24, 23, 21 })
+            mdm->articulations.push_back ({ k, k, "Articulation " + juce::String (k) });
+        mdm->index();
+        w.processor.setProgram (std::move (mdm), "/libraries/MDM Acoustic Guitar F.sfz");
+        CHECK (strum.overlapping() == "ARTICULATION KEYS");
+        auto& keysMenu = strum.getControl (6);
+        CHECK (keysMenu.isVisible());
+        testkit::set (w.processor, ParamIDs::strumKeys, 1.0f);
+        CHECK_FALSE (strum.showsOverlapWarning());
+        page.chooseStrum();
+        scan ({ 52, 55, 59, 64 }, "the STRUM tab, STRUM KEYS an octave down");
+        testkit::set (w.processor, ParamIDs::strumKeys, 3.0f);   // Top: clear of E2-C6 too
+        CHECK_FALSE (strum.showsOverlapWarning());
+        testkit::set (w.processor, ParamIDs::strumKeys, 0.0f);
+        scan ({ 52, 55, 59, 64 }, "the STRUM tab, the clash shown");
     }
 }
 
